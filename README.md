@@ -22,8 +22,6 @@ A sales analytics project that consolidates seven monthly Excel workbooks into o
 | Total sales | ₹62,19,761 (₹6.22M) |
 | Sales growth, January to July | 35.5% |
 
-> **Data note:** GlowCraft is a fictional business. The dataset is synthetic sample data, not actual company or customer information.
-
 ## Business problem
 
 The source data was split across seven Excel workbooks. Category, product and city labels appeared only on the first row of each block, leaving blank cells that made filtering and aggregation unreliable. The goal was to consolidate the files, validate the records, answer the business brief and present the results in an accessible dashboard.
@@ -139,16 +137,7 @@ cd Glow-Craft-sales-analysis
 pip install -r python/requirements.txt
 python python/glowcraft_analysis.py --input data/raw --out output
 ```
-
 To view the dashboard, open `GlowCraft_Dashboard.html` directly in your browser.
-
-## Limitations and next steps
-
-- The dataset is synthetic and should be treated as an illustrative portfolio project.
-- The seven-month period is too short to assess seasonality.
-- The dataset does not include costs, margins, returns or customer-level information; profitability and repeat-purchase analysis are therefore out of scope.
-- January contains an unusual concentration of records dated 31 January, so its daily trend is not reliable.
-- Future work could add margin analysis, quarterly forecasting and a Power BI version of the dashboard.
 
 ## Skills demonstrated
 
@@ -156,5 +145,6 @@ Data cleaning and validation · Python/pandas data wrangling · Exploratory data
 
 ## Author
 
-**Abdul Rehman Shaikh**  
+**Abdul Rehman Shaikh** 
+**DATA ANALYST**
 GitHub: [shaikhurrehman72814-dev](https://github.com/shaikhurrehman72814-dev)
