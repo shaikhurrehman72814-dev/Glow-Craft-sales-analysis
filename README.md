@@ -7,6 +7,8 @@
 
 A sales analytics project that consolidates seven monthly Excel workbooks into one validated dataset and an interactive dashboard. The project explores sales performance, product mix, category trends and city-level results for a fictional beauty and personal-care brand.
 
+[🚀 **Open Live Interactive Dashboard**](https://shaikhurrehman72814-dev.github.io/Glow-Craft-sales-analysis/GlowCraft_Dashboard.html)
+
 ## Project at a glance
 
 | Metric | Result |
@@ -33,7 +35,9 @@ The original analysis brief focused on:
 
 ## Interactive dashboard
 
-Open **[`GlowCraft_Dashboard.html`](GlowCraft_Dashboard.html)** in a modern browser. The dashboard contains the transaction data, so it can be used locally without a server or installation.
+[🚀 **Open GlowCraft Live Dashboard**](https://shaikhurrehman72814-dev.github.io/Glow-Craft-sales-analysis/GlowCraft_Dashboard.html)
+
+The dashboard is also available as [`GlowCraft_Dashboard.html`](GlowCraft_Dashboard.html) in this repository. For local viewing, download the file and open it in a modern browser. The dashboard contains the transaction data, so it can be used locally without a server or installation.
 
 Dashboard features:
 - Filters for month, category, city and product, including chart-based filtering.
