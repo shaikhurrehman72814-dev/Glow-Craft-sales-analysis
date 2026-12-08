@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlowCraft sales dashboard</title>
+<style>
+:root{
+  --ink:#24123a; --muted:#65567a; --line:#e7ddf3; --bg:#f6f1fb; --card:#ffffff;
+  --skin:#0ea5b7; --hair:#7c4dff; --make:#ec3b7a; --body:#f59e0b;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --sans:"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #7c4dff;outline-offset:2px}
+[data-act]{cursor:pointer}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center;padding:34px clamp(18px,4vw,56px) 36px;color:#fff;
+  background:linear-gradient(115deg,#2a0a47 0%,#6a1b9a 38%,#c2185b 72%,#e8501f 100%)}
+.hero h1{margin:0 0 6px;font:700 clamp(28px,4.2vw,44px)/1.1 var(--serif);letter-spacing:-.01em}
+.hero .sub{margin:0 0 22px;max-width:52ch;color:#f3e6fb;font-size:15px}
+.total{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.total .lbl{width:100%;font-size:13px;color:#f3e6fb}
+.total .big{font:700 clamp(40px,7vw,68px)/1 var(--serif)}
+.badge{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:600;font-size:13px;border:1px solid rgba(255,255,255,.35)}
+.hero-spark{background:rgba(30,6,50,.38);border-radius:16px;padding:14px 14px 8px;border:1px solid rgba(255,255,255,.18)}
+.hero-spark h2{margin:0 0 4px;font-size:13px;font-weight:600;color:#f3e6fb}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;padding:14px clamp(18px,4vw,56px);background:#fff;border-bottom:1px solid var(--line);z-index:20}
+@media(min-width:900px){.filters{position:sticky;top:0;box-shadow:0 6px 18px -12px rgba(60,20,90,.35)}}
+.fgroup{display:flex;flex-direction:column;gap:4px}
+.fgroup>span{font-size:12px;font-weight:600;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid #cdb9e6;background:#fff;border-radius:999px;padding:5px 13px;font-weight:600;color:#4a3a63;cursor:pointer}
+.chip[aria-pressed="true"]{background:linear-gradient(135deg,#7c4dff,#ec3b7a);border-color:transparent;color:#fff}
+select{border:1.5px solid #cdb9e6;border-radius:10px;padding:7px 10px;background:#fff;min-width:140px}
+.btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#6a1b9a,#c2185b)}
+.btn.ghost{background:#fff;color:#6a1b9a;border:1.5px solid #cdb9e6}
+.spacer{flex:1}
+
+main{padding:22px clamp(18px,4vw,56px) 40px;max-width:1500px;margin:0 auto}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+.kpi{position:relative;overflow:hidden;border-radius:18px;padding:16px 18px 16px;color:#fff;min-height:112px}
+.kpi::after{content:"";position:absolute;right:-26px;top:-26px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.14)}
+.kpi .l{font-size:13px;font-weight:600;opacity:.95}
+.kpi .v{margin:4px 0 2px;font:700 clamp(24px,2.6vw,32px)/1.15 var(--serif);overflow-wrap:anywhere}
+.kpi .s{font-size:12.5px;opacity:.95}
+.k1{background:linear-gradient(135deg,#0e7490,#0891b2)}
+.k2{background:linear-gradient(135deg,#5b21b6,#7c3aed)}
+.k3{background:linear-gradient(135deg,#c2410c,#ea580c)}
+.k4{background:linear-gradient(135deg,#be185d,#e11d48)}
+.k5{background:linear-gradient(135deg,#3730a3,#4f46e5)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px 16px;min-width:0}
+.panel h2{margin:0;font:700 19px/1.25 var(--serif)}
+.panel .hint{margin:2px 0 12px;color:var(--muted);font-size:13px}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s7{grid-column:span 7}.s6{grid-column:span 6}.s5{grid-column:span 5}.s4{grid-column:span 4}
+.tint-a{border-top:5px solid #ec3b7a}.tint-b{border-top:5px solid #7c4dff}.tint-c{border-top:5px solid #0ea5b7}.tint-d{border-top:5px solid #f59e0b}.tint-e{border-top:5px solid #4f46e5}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--sans)}
+.empty{padding:36px 10px;text-align:center;color:var(--muted)}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 10px}
+.lg{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:2px 4px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;color:var(--ink)}
+.lg i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.lg[aria-pressed="false"]{opacity:.45}
+
+.donut-wrap{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;justify-content:center}
+.donut-wrap svg{width:210px;flex:none}
+.dl{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:170px;flex:1}
+.dl li{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center}
+.dl i{width:12px;height:12px;border-radius:4px}
+.dl b{font-variant-numeric:tabular-nums}
+.dl small{color:var(--muted);display:block;font-size:12px}
+
+/* podium */
+.podium{display:grid;gap:10px}
+.pod{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fcfaff}
+.medal{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--serif);color:#2a1a00}
+.m1{background:linear-gradient(135deg,#ffd54a,#f59e0b)}
+.m2{background:linear-gradient(135deg,#e5e9f0,#aab4c3);color:#1d2733}
+.m3{background:linear-gradient(135deg,#f0b27a,#c2703a);color:#2a1300}
+.pod .n{font-weight:700}
+.pod .t{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;color:#fff;margin-top:2px}
+.pod .a{text-align:right;font:700 18px var(--serif);font-variant-numeric:tabular-nums}
+.pod .a small{display:block;font:500 12px var(--sans);color:var(--muted)}
+
+/* heatmap + table */
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%}
+.heat th,.heat td{padding:9px 12px;text-align:right;white-space:nowrap}
+.heat th:first-child,.heat td:first-child{text-align:left;position:sticky;left:0;background:#fff}
+.heat thead th{font-size:13px;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--line)}
+.heat td{font-variant-numeric:tabular-nums;font-weight:600;border-bottom:1px solid #fff}
+.heat .pn{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.heat .pn i{width:10px;height:10px;border-radius:3px}
+.heat tfoot td{font-weight:800;border-top:1.5px solid var(--line);background:#fbf8fe}
+.dt th,.dt td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt th{background:#f3ecfb;position:sticky;top:0}
+.dt th button{border:0;background:none;font-weight:700;cursor:pointer;color:#4a2a70;padding:0}
+.dt td.num,.dt th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
+.fix{display:inline-block;padding:1px 8px;border-radius:999px;background:#fff1d6;color:#8a4b00;font-size:12px;font-weight:700;border:1px solid #f3c77a}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input{border:1.5px solid #cdb9e6;border-radius:10px;padding:8px 12px;min-width:220px;background:#fff}
+.pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;color:var(--muted)}
+.pager .btn{padding:7px 14px}
+.pager .btn[disabled]{opacity:.4;cursor:not-allowed}
+
+/* insights */
+.ins{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ins li{padding:10px 14px;border-radius:12px;background:#faf6ff;border-left:5px solid var(--c,#7c4dff)}
+.notes li{background:#fff8ec;border-left-color:#f59e0b}
+
+footer{padding:22px clamp(18px,4vw,56px) 34px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);background:#fff}
+footer a{color:#6a1b9a;font-weight:600}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:#24123a;color:#fff;padding:7px 11px;border-radius:9px;font-size:12.5px;max-width:260px;opacity:0;transform:translateY(4px);box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+#tip.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:no-preference){
+  #tip{transition:opacity .12s,transform .12s}
+  .chip,.btn,.lg{transition:background .15s,opacity .15s}
+}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr}
+  .s8,.s7,.s6,.s5,.s4{grid-column:span 12}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}.tools input{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div>
+    <h1>GlowCraft sales dashboard</h1>
+    <p class="sub">Seven monthly workbooks, January to July 2026, merged into one view across 10 products and 4 cities. Sample data for a fictional beauty brand.</p>
+    <div class="total">
+      <span class="lbl">Total sales in this view</span>
+      <span class="big" id="totalSales">₹0</span>
+      <span class="badge" id="growth"></span>
+    </div>
+  </div>
+  <div class="hero-spark">
+    <h2>Monthly sales trend</h2>
+    <div id="spark"></div>
+  </div>
+</header>
+
+<div class="filters" role="region" aria-label="Filters">
+  <div class="fgroup"><span>Months</span><div class="chips" id="monthChips" role="group" aria-label="Months"></div></div>
+  <label class="fgroup"><span>Category</span><select id="fCat"></select></label>
+  <label class="fgroup"><span>City</span><select id="fCity"></select></label>
+  <label class="fgroup"><span>Product</span><select id="fProd"></select></label>
+  <div class="spacer"></div>
+  <button class="btn ghost" id="reset" type="button">Reset filters</button>
+  <button class="btn" id="csv" type="button">Download filtered CSV</button>
+</div>
+
+<main>
+  <section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+  <div class="grid">
+    <section class="panel tint-a s8">
+      <h2>Monthly sales</h2>
+      <p class="hint">Percent change is against the previous month. Click a bar to include or drop that month.</p>
+      <div id="cMonthly"></div>
+    </section>
+    <section class="panel tint-b s4">
+      <h2>Sales by category</h2>
+      <p class="hint">Click a slice or a name to filter by category.</p>
+      <div id="cDonut"></div>
+    </section>
+
+    <section class="panel tint-c s7">
+      <h2>Sales by product</h2>
+      <p class="hint">Bars take their colour from the category. Click a bar to filter by product.</p>
+      <div class="legend" id="lgProd"></div>
+      <div id="cProducts"></div>
+    </section>
+    <section class="panel tint-e s5">
+      <h2>Sales by city</h2>
+      <p class="hint">Click a column to filter by city.</p>
+      <div id="cCity"></div>
+    </section>
+
+    <section class="panel tint-d s7">
+      <h2>Category trend by month</h2>
+      <p class="hint">Shaded months are the ones selected in the filter bar.</p>
+      <div class="legend" id="lgTrend"></div>
+      <div id="cTrend"></div>
+    </section>
+    <section class="panel tint-a s5">
+      <h2>Top 3 products by sales</h2>
+      <p class="hint">Ranked by revenue for the current filters.</p>
+      <div id="podium" class="podium"></div>
+    </section>
+
+    <section class="panel tint-b s12">
+      <h2>Product by city, sales in thousands of rupees</h2>
+      <p class="hint">Darker cells mean higher sales. The last row and column are totals.</p>
+      <div class="scroll" id="heat"></div>
+    </section>
+
+    <section class="panel tint-c s6">
+      <h2>What the numbers say</h2>
+      <p class="hint">Updates with the filters.</p>
+      <ul class="ins" id="insights"></ul>
+    </section>
+    <section class="panel tint-d s6">
+      <h2>Data notes</h2>
+      <p class="hint">Checks made while cleaning the seven workbooks.</p>
+      <ul class="ins notes">
+        <li>20 of 110 January rows are dated 31 Jan, so January daily trends are not reliable. Monthly totals are safe.</li>
+        <li>Two Kajal Black rows in January did not equal units × price. They were corrected (+₹12 in total) and are marked “Corrected” in the table.</li>
+        <li>January and February city blocks differ in size (February Body Lotion has no Delhi block), but every block carries its own city label, so all months are used.</li>
+        <li>From March to July, units rise by one per row each month in 398 of 400 matching rows. Treat the growth as illustrative.</li>
+      </ul>
+    </section>
+
+    <section class="panel tint-e s12">
+      <h2>All transactions</h2>
+      <p class="hint">Every row behind the charts. Click a column heading to sort.</p>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search date, category, product or city" aria-label="Search transactions">
+        <span id="count" style="color:var(--muted)"></span>
+      </div>
+      <div class="scroll"><table class="dt" id="dt">
+        <thead><tr>
+          <th scope="col" data-th="date"><button data-sort="date" type="button">Date</button></th>
+          <th scope="col" data-th="cat"><button data-sort="cat" type="button">Category</button></th>
+          <th scope="col" data-th="prod"><button data-sort="prod" type="button">Product</button></th>
+          <th scope="col" data-th="city"><button data-sort="city" type="button">City</button></th>
+          <th scope="col" class="num" data-th="units"><button data-sort="units" type="button">Units</button></th>
+          <th scope="col" class="num" data-th="sales"><button data-sort="sales" type="button">Sales</button></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+      <div class="pager">
+        <span id="range"></span>
+        <button class="btn ghost" id="prev" type="button">Previous</button>
+        <button class="btn ghost" id="next" type="button">Next</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Built by Abdul Rehman Shaikh. Source: seven monthly Excel workbooks, cleaned and merged with Python (pandas). All 713 rows are embedded in this file, so it works offline in any browser.
+  <a href="https://github.com/shaikhurrehman72814-dev" rel="noopener">GitHub profile</a>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function(){
+'use strict';
+var RAW={"cols":["date","category","product","city","units","sales","sales_reported"],"rows":[["2026-01-01","Makeup","Lipstick Red","Mumbai",15,8985,8985],["2026-01-01","Skincare","Face Wash 100ml","Delhi",12,4788,4788],["2026-01-02","Hair Care","Hair Serum 50ml","Bangalore",11,8789,8789],["2026-01-02","Skincare","Sunscreen SPF 50","Delhi",14,9786,9786],["2026-01-03","Skincare","Moisturizer 100ml","Mumbai",10,4990,4990],["2026-01-03","Makeup","Kajal Black","Delhi",18,5382,5382],["2026-01-04","Makeup","Lipstick Red","Delhi",12,7188,7188],["2026-01-04","Skincare","Face Wash 100ml","Mumbai",13,5187,5187],["2026-01-05","Skincare","Sunscreen SPF 50","Delhi",11,7689,7689],["2026-01-05","Hair Care","Hair Serum 50ml","Bangalore",16,12784,12784],["2026-01-06","Hair Care","Hair Serum 50ml","Bangalore",9,7191,7191],["2026-01-06","Skincare","Face Wash 100ml","Delhi",14,5586,5586],["2026-01-06","Makeup","Lipstick Red","Mumbai",11,6589,6589],["2026-01-07","Skincare","Sunscreen SPF 50","Delhi",16,11184,11184],["2026-01-07","Hair Care","Shampoo 200ml","Pune",18,7182,7182],["2026-01-07","Makeup","Kajal Black","Mumbai",13,3887,3887],["2026-01-08","Hair Care","Conditioner 180ml","Bangalore",15,5985,5985],["2026-01-08","Skincare","Moisturizer 100ml","Delhi",12,5988,5988],["2026-01-08","Makeup","Foundation Beige","Mumbai",8,6392,6392],["2026-01-09","Skincare","Face Wash 100ml","Mumbai",10,3990,3990],["2026-01-09","Body Care","Body Lotion 200ml","Delhi",17,6783,6783],["2026-01-09","Makeup","Lipstick Red","Pune",14,8386,8386],["2026-01-10","Skincare","Sunscreen SPF 50","Bangalore",11,7689,7689],["2026-01-10","Hair Care","Hair Serum 50ml","Delhi",12,9588,9588],["2026-01-10","Makeup","Kajal Black","Mumbai",16,4784,4784],["2026-01-11","Skincare","Moisturizer 100ml","Pune",9,4491,4491],["2026-01-11","Hair Care","Shampoo 200ml","Delhi",20,7980,7980],["2026-01-11","Makeup","Foundation Beige","Bangalore",7,5593,5593],["2026-01-12","Skincare","Face Wash 100ml","Bangalore",18,7182,7182],["2026-01-12","Body Care","Body Lotion 200ml","Delhi",15,5985,5985],["2026-01-12","Hair Care","Conditioner 180ml","Mumbai",13,5187,5187],["2026-01-13","Makeup","Lipstick Red","Delhi",10,5990,5990],["2026-01-13","Hair Care","Hair Serum 50ml","Pune",8,6392,6392],["2026-01-13","Skincare","Sunscreen SPF 50","Mumbai",13,9087,9087],["2026-01-14","Hair Care","Shampoo 200ml","Bangalore",16,6384,6384],["2026-01-14","Makeup","Kajal Black","Delhi",17,5083,5077],["2026-01-14","Skincare","Moisturizer 100ml","Mumbai",14,6986,6986],["2026-01-15","Makeup","Foundation Beige","Delhi",9,7191,7191],["2026-01-15","Hair Care","Conditioner 180ml","Mumbai",11,4389,4389],["2026-01-15","Body Care","Body Lotion 200ml","Pune",12,4788,4788],["2026-01-16","Makeup","Lipstick Red","Bangalore",12,7188,7188],["2026-01-16","Hair Care","Hair Serum 50ml","Mumbai",10,7990,7990],["2026-01-16","Skincare","Face Wash 100ml","Delhi",15,5985,5985],["2026-01-17","Hair Care","Shampoo 200ml","Bangalore",19,7581,7581],["2026-01-17","Makeup","Kajal Black","Pune",14,4186,4186],["2026-01-17","Skincare","Sunscreen SPF 50","Delhi",18,12582,12582],["2026-01-18","Body Care","Body Lotion 200ml","Bangalore",16,6384,6384],["2026-01-18","Makeup","Foundation Beige","Mumbai",10,7990,7990],["2026-01-18","Skincare","Moisturizer 100ml","Delhi",11,5489,5489],["2026-01-19","Makeup","Lipstick Red","Mumbai",16,9584,9584],["2026-01-19","Hair Care","Conditioner 180ml","Delhi",14,5586,5586],["2026-01-19","Skincare","Face Wash 100ml","Pune",13,5187,5187],["2026-01-20","Makeup","Kajal Black","Delhi",18,5382,5382],["2026-01-20","Hair Care","Hair Serum 50ml","Delhi",13,10387,10387],["2026-01-20","Skincare","Sunscreen SPF 50","Bangalore",15,10485,10485],["2026-01-21","Makeup","Foundation Beige","Pune",8,6392,6392],["2026-01-21","Skincare","Moisturizer 100ml","Delhi",12,5988,5988],["2026-01-21","Hair Care","Shampoo 200ml","Mumbai",17,6783,6783],["2026-01-22","Skincare","Face Wash 100ml","Delhi",16,6384,6384],["2026-01-22","Hair Care","Conditioner 180ml","Bangalore",12,4788,4788],["2026-01-22","Body Care","Body Lotion 200ml","Mumbai",14,5586,5586],["2026-01-22","Makeup","Lipstick Red","Mumbai",13,7787,7787],["2026-01-23","Skincare","Sunscreen SPF 50","Delhi",17,11883,11883],["2026-01-23","Makeup","Kajal Black","Bangalore",15,4485,4485],["2026-01-23","Hair Care","Hair Serum 50ml","Pune",11,8789,8789],["2026-01-24","Skincare","Moisturizer 100ml","Delhi",13,6487,6487],["2026-01-24","Makeup","Foundation Beige","Pune",9,7191,7191],["2026-01-24","Hair Care","Shampoo 200ml","Mumbai",18,7182,7182],["2026-01-25","Hair Care","Conditioner 180ml","Bangalore",14,5586,5586],["2026-01-25","Skincare","Face Wash 100ml","Delhi",11,4389,4389],["2026-01-25","Body Care","Body Lotion 200ml","Mumbai",18,7182,7182],["2026-01-26","Hair Care","Hair Serum 50ml","Delhi",12,9588,9588],["2026-01-26","Skincare","Sunscreen SPF 50","Mumbai",14,9786,9786],["2026-01-26","Makeup","Kajal Black","Pune",12,3588,3588],["2026-01-26","Makeup","Lipstick Red","Bangalore",15,8985,8985],["2026-01-27","Makeup","Foundation Beige","Mumbai",11,8789,8789],["2026-01-27","Skincare","Moisturizer 100ml","Bangalore",10,4990,4990],["2026-01-27","Hair Care","Shampoo 200ml","Delhi",17,6783,6783],["2026-01-28","Body Care","Body Lotion 200ml","Pune",13,5187,5187],["2026-01-28","Hair Care","Conditioner 180ml","Delhi",16,6384,6384],["2026-01-28","Skincare","Face Wash 100ml","Mumbai",14,5586,5586],["2026-01-29","Skincare","Sunscreen SPF 50","Pune",16,11184,11184],["2026-01-29","Makeup","Kajal Black","Mumbai",19,5681,5681],["2026-01-29","Makeup","Lipstick Red","Delhi",12,7188,7188],["2026-01-29","Hair Care","Hair Serum 50ml","Bangalore",9,7191,7191],["2026-01-30","Hair Care","Conditioner 180ml","Pune",13,5187,5187],["2026-01-30","Skincare","Moisturizer 100ml","Mumbai",12,5988,5988],["2026-01-30","Body Care","Body Lotion 200ml","Delhi",17,6783,6783],["2026-01-30","Makeup","Foundation Beige","Bangalore",8,6392,6392],["2026-01-30","Hair Care","Shampoo 200ml","Delhi",15,5985,5985],["2026-01-31","Makeup","Kajal Black","Delhi",16,4784,4784],["2026-01-31","Hair Care","Shampoo 200ml","Delhi",16,6384,6384],["2026-01-31","Hair Care","Hair Serum 50ml","Delhi",14,11186,11186],["2026-01-31","Hair Care","Conditioner 180ml","Bangalore",15,5985,5985],["2026-01-31","Body Care","Body Lotion 200ml","Bangalore",15,5985,5985],["2026-01-31","Makeup","Foundation Beige","Pune",12,9588,9588],["2026-01-31","Makeup","Foundation Beige","Delhi",10,7990,7990],["2026-01-31","Body Care","Body Lotion 200ml","Delhi",19,7581,7581],["2026-01-31","Hair Care","Shampoo 200ml","Bangalore",18,7182,7182],["2026-01-31","Hair Care","Hair Serum 50ml","Mumbai",13,10387,10387],["2026-01-31","Hair Care","Conditioner 180ml","Mumbai",12,4788,4788],["2026-01-31","Makeup","Kajal Black","Bangalore",17,5083,5077],["2026-01-31","Skincare","Sunscreen SPF 50","Mumbai",13,9087,9087],["2026-01-31","Skincare","Sunscreen SPF 50","Delhi",19,13281,13281],["2026-01-31","Skincare","Moisturizer 100ml","Pune",15,7485,7485],["2026-01-31","Skincare","Moisturizer 100ml","Mumbai",14,6986,6986],["2026-01-31","Skincare","Face Wash 100ml","Delhi",17,6783,6783],["2026-01-31","Skincare","Face Wash 100ml","Bangalore",18,7182,7182],["2026-01-31","Makeup","Lipstick Red","Pune",11,6589,6589],["2026-01-31","Makeup","Lipstick Red","Mumbai",14,8386,8386],["2026-02-01","Skincare","Sunscreen SPF 50","Pune",16,11184,11184],["2026-02-01","Skincare","Face Wash 100ml","Delhi",14,5586,5586],["2026-02-01","Makeup","Lipstick Red","Mumbai",12,7188,7188],["2026-02-01","Hair Care","Hair Serum 50ml","Bangalore",9,7191,7191],["2026-02-02","Hair Care","Shampoo 200ml","Mumbai",15,5985,5985],["2026-02-02","Skincare","Moisturizer 100ml","Bangalore",11,5489,5489],["2026-02-02","Makeup","Kajal Black","Delhi",18,5382,5382],["2026-02-03","Hair Care","Conditioner 180ml","Pune",14,5586,5586],["2026-02-03","Skincare","Face Wash 100ml","Delhi",17,6783,6783],["2026-02-03","Makeup","Foundation Beige","Delhi",10,7990,7990],["2026-02-03","Body Care","Body Lotion 200ml","Mumbai",16,6384,6384],["2026-02-04","Makeup","Kajal Black","Pune",16,4784,4784],["2026-02-04","Makeup","Lipstick Red","Bangalore",15,8985,8985],["2026-02-04","Skincare","Sunscreen SPF 50","Mumbai",13,9087,9087],["2026-02-04","Hair Care","Hair Serum 50ml","Delhi",12,9588,9588],["2026-02-05","Hair Care","Shampoo 200ml","Delhi",19,7581,7581],["2026-02-05","Makeup","Foundation Beige","Bangalore",8,6392,6392],["2026-02-05","Skincare","Moisturizer 100ml","Mumbai",13,6487,6487],["2026-02-06","Body Care","Body Lotion 200ml","Bangalore",18,7182,7182],["2026-02-06","Makeup","Lipstick Red","Delhi",11,6589,6589],["2026-02-06","Hair Care","Conditioner 180ml","Pune",12,4788,4788],["2026-02-06","Skincare","Face Wash 100ml","Mumbai",15,5985,5985],["2026-02-07","Skincare","Sunscreen SPF 50","Delhi",18,12582,12582],["2026-02-07","Makeup","Kajal Black","Mumbai",14,4186,4186],["2026-02-07","Hair Care","Hair Serum 50ml","Bangalore",13,10387,10387],["2026-02-08","Skincare","Moisturizer 100ml","Delhi",12,5988,5988],["2026-02-08","Hair Care","Conditioner 180ml","Bangalore",15,5985,5985],["2026-02-08","Hair Care","Shampoo 200ml","Pune",17,6783,6783],["2026-02-08","Makeup","Foundation Beige","Mumbai",9,7191,7191],["2026-02-09","Skincare","Face Wash 100ml","Pune",13,5187,5187],["2026-02-09","Makeup","Lipstick Red","Mumbai",14,8386,8386],["2026-02-09","Body Care","Body Lotion 200ml","Bangalore",16,6384,6384],["2026-02-10","Hair Care","Hair Serum 50ml","Delhi",11,8789,8789],["2026-02-10","Skincare","Sunscreen SPF 50","Bangalore",15,10485,10485],["2026-02-10","Hair Care","Shampoo 200ml","Mumbai",18,7182,7182],["2026-02-10","Makeup","Kajal Black","Pune",17,5083,5083],["2026-02-11","Hair Care","Conditioner 180ml","Mumbai",13,5187,5187],["2026-02-11","Makeup","Foundation Beige","Bangalore",11,8789,8789],["2026-02-11","Skincare","Moisturizer 100ml","Delhi",14,6986,6986],["2026-02-12","Body Care","Body Lotion 200ml","Pune",15,5985,5985],["2026-02-12","Skincare","Face Wash 100ml","Delhi",19,7581,7581],["2026-02-12","Hair Care","Hair Serum 50ml","Bangalore",10,7990,7990],["2026-02-12","Makeup","Lipstick Red","Mumbai",16,9584,9584],["2026-02-13","Hair Care","Shampoo 200ml","Pune",16,6384,6384],["2026-02-13","Makeup","Kajal Black","Mumbai",19,5681,5681],["2026-02-13","Skincare","Sunscreen SPF 50","Delhi",17,11883,11883],["2026-02-14","Skincare","Moisturizer 100ml","Bangalore",18,8982,8982],["2026-02-14","Makeup","Lipstick Red","Mumbai",21,12579,12579],["2026-02-14","Body Care","Body Lotion 200ml","Pune",14,5586,5586],["2026-02-14","Makeup","Foundation Beige","Delhi",13,10387,10387],["2026-02-15","Hair Care","Hair Serum 50ml","Bangalore",12,9588,9588],["2026-02-15","Skincare","Face Wash 100ml","Mumbai",16,6384,6384],["2026-02-15","Hair Care","Conditioner 180ml","Delhi",17,6783,6783],["2026-02-16","Skincare","Sunscreen SPF 50","Delhi",20,13980,13980],["2026-02-16","Skincare","Moisturizer 100ml","Delhi",13,6487,6487],["2026-02-16","Hair Care","Shampoo 200ml","Mumbai",14,5586,5586],["2026-02-16","Makeup","Kajal Black","Pune",15,4485,4485],["2026-02-17","Hair Care","Conditioner 180ml","Delhi",18,7182,7182],["2026-02-17","Body Care","Body Lotion 200ml","Mumbai",17,6783,6783],["2026-02-17","Makeup","Foundation Beige","Bangalore",9,7191,7191],["2026-02-18","Hair Care","Hair Serum 50ml","Mumbai",14,11186,11186],["2026-02-18","Skincare","Sunscreen SPF 50","Bangalore",12,8388,8388],["2026-02-18","Makeup","Lipstick Red","Delhi",13,7787,7787],["2026-02-18","Skincare","Face Wash 100ml","Pune",15,5985,5985],["2026-02-19","Makeup","Kajal Black","Delhi",20,5980,5980],["2026-02-19","Skincare","Moisturizer 100ml","Mumbai",15,7485,7485],["2026-02-19","Hair Care","Shampoo 200ml","Pune",19,7581,7581],["2026-02-20","Hair Care","Conditioner 180ml","Bangalore",16,6384,6384],["2026-02-20","Skincare","Face Wash 100ml","Mumbai",14,5586,5586],["2026-02-20","Body Care","Body Lotion 200ml","Pune",18,7182,7182],["2026-02-20","Makeup","Foundation Beige","Delhi",12,9588,9588],["2026-02-21","Skincare","Sunscreen SPF 50","Mumbai",19,13281,13281],["2026-02-21","Hair Care","Hair Serum 50ml","Bangalore",11,8789,8789],["2026-02-21","Makeup","Lipstick Red","Delhi",17,10183,10183],["2026-02-22","Makeup","Kajal Black","Pune",16,4784,4784],["2026-02-22","Hair Care","Shampoo 200ml","Delhi",21,8379,8379],["2026-02-22","Skincare","Moisturizer 100ml","Bangalore",14,6986,6986],["2026-02-22","Makeup","Foundation Beige","Mumbai",10,7990,7990],["2026-02-23","Body Care","Body Lotion 200ml","Pune",16,6384,6384],["2026-02-23","Skincare","Face Wash 100ml","Mumbai",18,7182,7182],["2026-02-23","Hair Care","Conditioner 180ml","Delhi",15,5985,5985],["2026-02-24","Makeup","Lipstick Red","Bangalore",12,7188,7188],["2026-02-24","Makeup","Kajal Black","Mumbai",18,5382,5382],["2026-02-24","Hair Care","Hair Serum 50ml","Delhi",15,11985,11985],["2026-02-24","Skincare","Sunscreen SPF 50","Pune",16,11184,11184],["2026-02-25","Skincare","Moisturizer 100ml","Mumbai",16,7984,7984],["2026-02-25","Makeup","Foundation Beige","Bangalore",13,10387,10387],["2026-02-25","Hair Care","Shampoo 200ml","Delhi",17,6783,6783],["2026-02-26","Body Care","Body Lotion 200ml","Bangalore",19,7581,7581],["2026-02-26","Makeup","Lipstick Red","Mumbai",15,8985,8985],["2026-02-26","Skincare","Face Wash 100ml","Bangalore",16,6384,6384],["2026-02-26","Hair Care","Conditioner 180ml","Pune",14,5586,5586],["2026-02-27","Skincare","Sunscreen SPF 50","Mumbai",18,12582,12582],["2026-02-27","Makeup","Kajal Black","Pune",17,5083,5083],["2026-02-27","Hair Care","Shampoo 200ml","Bangalore",20,7980,7980],["2026-02-27","Hair Care","Hair Serum 50ml","Delhi",13,10387,10387],["2026-02-28","Skincare","Moisturizer 100ml","Delhi",15,7485,7485],["2026-02-28","Hair Care","Conditioner 180ml","Pune",16,6384,6384],["2026-02-28","Body Care","Body Lotion 200ml","Bangalore",18,7182,7182],["2026-02-28","Makeup","Foundation Beige","Mumbai",11,8789,8789],["2026-03-01","Skincare","Face Wash 100ml","Delhi",15,5985,5985],["2026-03-01","Hair Care","Hair Serum 50ml","Bangalore",10,7990,7990],["2026-03-01","Makeup","Lipstick Red","Mumbai",13,7787,7787],["2026-03-01","Skincare","Sunscreen SPF 50","Pune",17,11883,11883],["2026-03-02","Hair Care","Shampoo 200ml","Mumbai",16,6384,6384],["2026-03-02","Skincare","Moisturizer 100ml","Bangalore",12,5988,5988],["2026-03-02","Makeup","Kajal Black","Delhi",18,5382,5382],["2026-03-03","Makeup","Foundation Beige","Delhi",11,8789,8789],["2026-03-03","Body Care","Body Lotion 200ml","Mumbai",17,6783,6783],["2026-03-03","Hair Care","Conditioner 180ml","Pune",15,5985,5985],["2026-03-04","Makeup","Lipstick Red","Bangalore",16,9584,9584],["2026-03-04","Skincare","Sunscreen SPF 50","Mumbai",14,9786,9786],["2026-03-04","Skincare","Face Wash 100ml","Delhi",18,7182,7182],["2026-03-04","Hair Care","Hair Serum 50ml","Delhi",12,9588,9588],["2026-03-05","Hair Care","Shampoo 200ml","Delhi",20,7980,7980],["2026-03-05","Makeup","Foundation Beige","Bangalore",9,7191,7191],["2026-03-05","Makeup","Kajal Black","Pune",17,5083,5083],["2026-03-05","Skincare","Moisturizer 100ml","Mumbai",14,6986,6986],["2026-03-06","Body Care","Body Lotion 200ml","Delhi",19,7581,7581],["2026-03-06","Hair Care","Conditioner 180ml","Pune",13,5187,5187],["2026-03-06","Skincare","Face Wash 100ml","Mumbai",16,6384,6384],["2026-03-07","Skincare","Sunscreen SPF 50","Delhi",18,12582,12582],["2026-03-07","Hair Care","Hair Serum 50ml","Bangalore",11,8789,8789],["2026-03-07","Makeup","Lipstick Red","Delhi",15,8985,8985],["2026-03-07","Makeup","Kajal Black","Mumbai",14,4186,4186],["2026-03-08","Makeup","Foundation Beige","Mumbai",10,7990,7990],["2026-03-08","Hair Care","Shampoo 200ml","Pune",18,7182,7182],["2026-03-08","Skincare","Moisturizer 100ml","Delhi",13,6487,6487],["2026-03-09","Skincare","Face Wash 100ml","Pune",14,5586,5586],["2026-03-09","Body Care","Body Lotion 200ml","Delhi",15,5985,5985],["2026-03-09","Hair Care","Conditioner 180ml","Bangalore",16,6384,6384],["2026-03-10","Makeup","Kajal Black","Pune",19,5681,5681],["2026-03-10","Makeup","Lipstick Red","Mumbai",17,10183,10183],["2026-03-10","Skincare","Sunscreen SPF 50","Bangalore",16,11184,11184],["2026-03-10","Hair Care","Hair Serum 50ml","Delhi",13,10387,10387],["2026-03-11","Skincare","Moisturizer 100ml","Delhi",15,7485,7485],["2026-03-11","Hair Care","Shampoo 200ml","Mumbai",17,6783,6783],["2026-03-11","Makeup","Foundation Beige","Bangalore",12,9588,9588],["2026-03-12","Skincare","Face Wash 100ml","Bangalore",19,7581,7581],["2026-03-12","Hair Care","Conditioner 180ml","Delhi",18,7182,7182],["2026-03-12","Body Care","Body Lotion 200ml","Mumbai",16,6384,6384],["2026-03-13","Hair Care","Hair Serum 50ml","Pune",12,9588,9588],["2026-03-13","Makeup","Lipstick Red","Delhi",14,8386,8386],["2026-03-13","Skincare","Sunscreen SPF 50","Mumbai",19,13281,13281],["2026-03-14","Makeup","Foundation Beige","Mumbai",11,8789,8789],["2026-03-14","Skincare","Moisturizer 100ml","Pune",16,7984,7984],["2026-03-14","Makeup","Kajal Black","Delhi",20,5980,5980],["2026-03-14","Hair Care","Shampoo 200ml","Bangalore",18,7182,7182],["2026-03-15","Skincare","Face Wash 100ml","Mumbai",17,6783,6783],["2026-03-15","Hair Care","Conditioner 180ml","Delhi",15,5985,5985],["2026-03-15","Body Care","Body Lotion 200ml","Bangalore",18,7182,7182],["2026-03-16","Skincare","Sunscreen SPF 50","Mumbai",17,11883,11883],["2026-03-16","Hair Care","Hair Serum 50ml","Delhi",14,11186,11186],["2026-03-16","Makeup","Lipstick Red","Pune",16,9584,9584],["2026-03-17","Skincare","Moisturizer 100ml","Mumbai",13,6487,6487],["2026-03-17","Hair Care","Shampoo 200ml","Delhi",21,8379,8379],["2026-03-17","Makeup","Kajal Black","Bangalore",18,5382,5382],["2026-03-18","Body Care","Body Lotion 200ml","Delhi",20,7980,7980],["2026-03-18","Hair Care","Conditioner 180ml","Bangalore",17,6783,6783],["2026-03-18","Makeup","Foundation Beige","Pune",13,10387,10387],["2026-03-19","Hair Care","Hair Serum 50ml","Bangalore",13,10387,10387],["2026-03-19","Skincare","Face Wash 100ml","Mumbai",16,6384,6384],["2026-03-19","Makeup","Lipstick Red","Delhi",18,10782,10782],["2026-03-20","Hair Care","Shampoo 200ml","Delhi",19,7581,7581],["2026-03-20","Skincare","Sunscreen SPF 50","Pune",20,13980,13980],["2026-03-20","Makeup","Kajal Black","Mumbai",16,4784,4784],["2026-03-21","Hair Care","Conditioner 180ml","Mumbai",16,6384,6384],["2026-03-21","Makeup","Foundation Beige","Delhi",12,9588,9588],["2026-03-21","Skincare","Moisturizer 100ml","Bangalore",15,7485,7485],["2026-03-22","Makeup","Lipstick Red","Mumbai",15,8985,8985],["2026-03-22","Body Care","Body Lotion 200ml","Pune",17,6783,6783],["2026-03-22","Skincare","Face Wash 100ml","Delhi",20,7980,7980],["2026-03-23","Hair Care","Hair Serum 50ml","Delhi",15,11985,11985],["2026-03-23","Skincare","Sunscreen SPF 50","Bangalore",18,12582,12582],["2026-03-23","Makeup","Kajal Black","Pune",17,5083,5083],["2026-03-24","Makeup","Foundation Beige","Bangalore",14,11186,11186],["2026-03-24","Hair Care","Shampoo 200ml","Mumbai",20,7980,7980],["2026-03-24","Skincare","Moisturizer 100ml","Delhi",17,8483,8483],["2026-03-25","Skincare","Face Wash 100ml","Mumbai",18,7182,7182],["2026-03-25","Hair Care","Conditioner 180ml","Pune",15,5985,5985],["2026-03-25","Body Care","Body Lotion 200ml","Delhi",18,7182,7182],["2026-03-26","Makeup","Lipstick Red","Bangalore",16,9584,9584],["2026-03-26","Skincare","Sunscreen SPF 50","Mumbai",21,14679,14679],["2026-03-26","Hair Care","Hair Serum 50ml","Delhi",14,11186,11186],["2026-03-27","Skincare","Moisturizer 100ml","Bangalore",16,7984,7984],["2026-03-27","Hair Care","Shampoo 200ml","Delhi",22,8778,8778],["2026-03-27","Makeup","Kajal Black","Pune",18,5382,5382],["2026-03-28","Body Care","Body Lotion 200ml","Pune",19,7581,7581],["2026-03-28","Makeup","Foundation Beige","Mumbai",13,10387,10387],["2026-03-28","Hair Care","Conditioner 180ml","Delhi",18,7182,7182],["2026-03-29","Makeup","Lipstick Red","Delhi",17,10183,10183],["2026-03-29","Hair Care","Hair Serum 50ml","Bangalore",15,11985,11985],["2026-03-29","Skincare","Face Wash 100ml","Mumbai",21,8379,8379],["2026-03-30","Hair Care","Shampoo 200ml","Delhi",18,7182,7182],["2026-03-30","Skincare","Moisturizer 100ml","Bangalore",17,8483,8483],["2026-03-30","Skincare","Sunscreen SPF 50","Pune",19,13281,13281],["2026-03-30","Makeup","Kajal Black","Mumbai",20,5980,5980],["2026-03-31","Makeup","Foundation Beige","Delhi",14,11186,11186],["2026-03-31","Hair Care","Conditioner 180ml","Mumbai",19,7581,7581],["2026-03-31","Skincare","Face Wash 100ml","Delhi",18,7182,7182],["2026-03-31","Body Care","Body Lotion 200ml","Bangalore",21,8379,8379],["2026-04-01","Hair Care","Hair Serum 50ml","Bangalore",11,8789,8789],["2026-04-01","Skincare","Face Wash 100ml","Delhi",16,6384,6384],["2026-04-01","Skincare","Sunscreen SPF 50","Pune",18,12582,12582],["2026-04-01","Makeup","Lipstick Red","Mumbai",14,8386,8386],["2026-04-02","Hair Care","Shampoo 200ml","Mumbai",17,6783,6783],["2026-04-02","Makeup","Kajal Black","Delhi",19,5681,5681],["2026-04-02","Skincare","Moisturizer 100ml","Bangalore",13,6487,6487],["2026-04-03","Body Care","Body Lotion 200ml","Mumbai",18,7182,7182],["2026-04-03","Hair Care","Conditioner 180ml","Pune",16,6384,6384],["2026-04-03","Skincare","Face Wash 100ml","Delhi",19,7581,7581],["2026-04-03","Makeup","Foundation Beige","Delhi",12,9588,9588],["2026-04-04","Skincare","Sunscreen SPF 50","Mumbai",15,10485,10485],["2026-04-04","Hair Care","Hair Serum 50ml","Delhi",13,10387,10387],["2026-04-04","Makeup","Lipstick Red","Bangalore",17,10183,10183],["2026-04-05","Makeup","Foundation Beige","Bangalore",10,7990,7990],["2026-04-05","Skincare","Moisturizer 100ml","Mumbai",15,7485,7485],["2026-04-05","Hair Care","Shampoo 200ml","Delhi",21,8379,8379],["2026-04-05","Makeup","Kajal Black","Pune",18,5382,5382],["2026-04-06","Body Care","Body Lotion 200ml","Delhi",20,7980,7980],["2026-04-06","Skincare","Face Wash 100ml","Mumbai",17,6783,6783],["2026-04-06","Hair Care","Conditioner 180ml","Pune",14,5586,5586],["2026-04-07","Hair Care","Hair Serum 50ml","Bangalore",12,9588,9588],["2026-04-07","Skincare","Sunscreen SPF 50","Delhi",19,13281,13281],["2026-04-07","Makeup","Kajal Black","Mumbai",15,4485,4485],["2026-04-07","Makeup","Lipstick Red","Delhi",16,9584,9584],["2026-04-08","Skincare","Moisturizer 100ml","Delhi",14,6986,6986],["2026-04-08","Makeup","Foundation Beige","Mumbai",11,8789,8789],["2026-04-08","Hair Care","Shampoo 200ml","Pune",19,7581,7581],["2026-04-09","Body Care","Body Lotion 200ml","Delhi",16,6384,6384],["2026-04-09","Skincare","Face Wash 100ml","Pune",15,5985,5985],["2026-04-09","Hair Care","Conditioner 180ml","Bangalore",17,6783,6783],["2026-04-10","Makeup","Lipstick Red","Mumbai",18,10782,10782],["2026-04-10","Skincare","Sunscreen SPF 50","Bangalore",17,11883,11883],["2026-04-10","Hair Care","Hair Serum 50ml","Delhi",14,11186,11186],["2026-04-10","Makeup","Kajal Black","Pune",20,5980,5980],["2026-04-11","Skincare","Moisturizer 100ml","Delhi",16,7984,7984],["2026-04-11","Hair Care","Shampoo 200ml","Mumbai",18,7182,7182],["2026-04-11","Makeup","Foundation Beige","Bangalore",13,10387,10387],["2026-04-12","Hair Care","Conditioner 180ml","Delhi",19,7581,7581],["2026-04-12","Skincare","Face Wash 100ml","Bangalore",20,7980,7980],["2026-04-12","Body Care","Body Lotion 200ml","Mumbai",17,6783,6783],["2026-04-13","Skincare","Sunscreen SPF 50","Mumbai",20,13980,13980],["2026-04-13","Makeup","Lipstick Red","Delhi",15,8985,8985],["2026-04-13","Hair Care","Hair Serum 50ml","Pune",13,10387,10387],["2026-04-14","Makeup","Kajal Black","Delhi",21,6279,6279],["2026-04-14","Hair Care","Shampoo 200ml","Bangalore",19,7581,7581],["2026-04-14","Makeup","Foundation Beige","Mumbai",12,9588,9588],["2026-04-14","Skincare","Moisturizer 100ml","Pune",17,8483,8483],["2026-04-15","Body Care","Body Lotion 200ml","Bangalore",19,7581,7581],["2026-04-15","Hair Care","Conditioner 180ml","Delhi",16,6384,6384],["2026-04-15","Skincare","Face Wash 100ml","Mumbai",18,7182,7182],["2026-04-16","Hair Care","Hair Serum 50ml","Delhi",15,11985,11985],["2026-04-16","Skincare","Sunscreen SPF 50","Mumbai",18,12582,12582],["2026-04-16","Makeup","Lipstick Red","Pune",17,10183,10183],["2026-04-17","Makeup","Kajal Black","Bangalore",19,5681,5681],["2026-04-17","Skincare","Moisturizer 100ml","Mumbai",14,6986,6986],["2026-04-17","Hair Care","Shampoo 200ml","Delhi",22,8778,8778],["2026-04-18","Makeup","Foundation Beige","Pune",14,11186,11186],["2026-04-18","Hair Care","Conditioner 180ml","Bangalore",18,7182,7182],["2026-04-18","Body Care","Body Lotion 200ml","Delhi",21,8379,8379],["2026-04-19","Skincare","Face Wash 100ml","Mumbai",17,6783,6783],["2026-04-19","Hair Care","Hair Serum 50ml","Bangalore",14,11186,11186],["2026-04-19","Makeup","Lipstick Red","Delhi",19,11381,11381],["2026-04-20","Hair Care","Shampoo 200ml","Delhi",20,7980,7980],["2026-04-20","Skincare","Sunscreen SPF 50","Pune",21,14679,14679],["2026-04-20","Makeup","Kajal Black","Mumbai",17,5083,5083],["2026-04-21","Makeup","Foundation Beige","Delhi",13,10387,10387],["2026-04-21","Skincare","Moisturizer 100ml","Bangalore",16,7984,7984],["2026-04-21","Hair Care","Conditioner 180ml","Mumbai",17,6783,6783],["2026-04-22","Skincare","Face Wash 100ml","Delhi",21,8379,8379],["2026-04-22","Makeup","Lipstick Red","Mumbai",16,9584,9584],["2026-04-22","Body Care","Body Lotion 200ml","Pune",18,7182,7182],["2026-04-23","Skincare","Sunscreen SPF 50","Bangalore",19,13281,13281],["2026-04-23","Makeup","Kajal Black","Pune",18,5382,5382],["2026-04-23","Hair Care","Hair Serum 50ml","Delhi",16,12784,12784],["2026-04-24","Hair Care","Shampoo 200ml","Mumbai",21,8379,8379],["2026-04-24","Makeup","Foundation Beige","Bangalore",15,11985,11985],["2026-04-24","Skincare","Moisturizer 100ml","Delhi",18,8982,8982],["2026-04-25","Hair Care","Conditioner 180ml","Pune",16,6384,6384],["2026-04-25","Body Care","Body Lotion 200ml","Delhi",20,7980,7980],["2026-04-25","Skincare","Face Wash 100ml","Mumbai",19,7581,7581],["2026-04-26","Hair Care","Hair Serum 50ml","Delhi",16,12784,12784],["2026-04-26","Skincare","Sunscreen SPF 50","Mumbai",22,15378,15378],["2026-04-26","Makeup","Lipstick Red","Bangalore",17,10183,10183],["2026-04-27","Hair Care","Shampoo 200ml","Delhi",23,9177,9177],["2026-04-27","Skincare","Moisturizer 100ml","Bangalore",17,8483,8483],["2026-04-27","Makeup","Kajal Black","Pune",19,5681,5681],["2026-04-28","Makeup","Foundation Beige","Mumbai",14,11186,11186],["2026-04-28","Body Care","Body Lotion 200ml","Pune",20,7980,7980],["2026-04-28","Hair Care","Conditioner 180ml","Delhi",19,7581,7581],["2026-04-29","Hair Care","Hair Serum 50ml","Bangalore",16,12784,12784],["2026-04-29","Skincare","Face Wash 100ml","Mumbai",22,8778,8778],["2026-04-29","Makeup","Lipstick Red","Delhi",18,10782,10782],["2026-04-30","Hair Care","Conditioner 180ml","Mumbai",20,7980,7980],["2026-04-30","Body Care","Body Lotion 200ml","Bangalore",22,8778,8778],["2026-04-30","Makeup","Foundation Beige","Delhi",15,11985,11985],["2026-04-30","Hair Care","Shampoo 200ml","Delhi",19,7581,7581],["2026-04-30","Skincare","Sunscreen SPF 50","Pune",20,13980,13980],["2026-04-30","Skincare","Moisturizer 100ml","Bangalore",18,8982,8982],["2026-04-30","Makeup","Kajal Black","Mumbai",21,6279,6279],["2026-05-01","Skincare","Face Wash 100ml","Delhi",17,6783,6783],["2026-05-01","Skincare","Sunscreen SPF 50","Pune",19,13281,13281],["2026-05-01","Hair Care","Hair Serum 50ml","Bangalore",12,9588,9588],["2026-05-01","Makeup","Lipstick Red","Mumbai",15,8985,8985],["2026-05-02","Skincare","Moisturizer 100ml","Bangalore",14,6986,6986],["2026-05-02","Makeup","Kajal Black","Delhi",20,5980,5980],["2026-05-02","Hair Care","Shampoo 200ml","Mumbai",18,7182,7182],["2026-05-03","Body Care","Body Lotion 200ml","Mumbai",19,7581,7581],["2026-05-03","Makeup","Foundation Beige","Delhi",13,10387,10387],["2026-05-03","Skincare","Face Wash 100ml","Delhi",20,7980,7980],["2026-05-03","Hair Care","Conditioner 180ml","Pune",17,6783,6783],["2026-05-04","Hair Care","Hair Serum 50ml","Delhi",14,11186,11186],["2026-05-04","Makeup","Lipstick Red","Bangalore",18,10782,10782],["2026-05-04","Skincare","Sunscreen SPF 50","Mumbai",16,11184,11184],["2026-05-05","Skincare","Moisturizer 100ml","Mumbai",16,7984,7984],["2026-05-05","Makeup","Foundation Beige","Bangalore",11,8789,8789],["2026-05-05","Makeup","Kajal Black","Pune",19,5681,5681],["2026-05-05","Hair Care","Shampoo 200ml","Delhi",22,8778,8778],["2026-05-06","Skincare","Face Wash 100ml","Mumbai",18,7182,7182],["2026-05-06","Body Care","Body Lotion 200ml","Delhi",21,8379,8379],["2026-05-06","Hair Care","Conditioner 180ml","Pune",15,5985,5985],["2026-05-07","Makeup","Lipstick Red","Delhi",17,10183,10183],["2026-05-07","Hair Care","Hair Serum 50ml","Bangalore",13,10387,10387],["2026-05-07","Skincare","Sunscreen SPF 50","Delhi",20,13980,13980],["2026-05-07","Makeup","Kajal Black","Mumbai",16,4784,4784],["2026-05-08","Makeup","Foundation Beige","Mumbai",12,9588,9588],["2026-05-08","Hair Care","Shampoo 200ml","Pune",20,7980,7980],["2026-05-08","Skincare","Moisturizer 100ml","Delhi",15,7485,7485],["2026-05-09","Skincare","Face Wash 100ml","Pune",16,6384,6384],["2026-05-09","Hair Care","Conditioner 180ml","Bangalore",18,7182,7182],["2026-05-09","Body Care","Body Lotion 200ml","Delhi",17,6783,6783],["2026-05-10","Skincare","Sunscreen SPF 50","Bangalore",18,12582,12582],["2026-05-10","Makeup","Lipstick Red","Mumbai",19,11381,11381],["2026-05-10","Hair Care","Hair Serum 50ml","Delhi",15,11985,11985],["2026-05-10","Makeup","Kajal Black","Pune",21,6279,6279],["2026-05-11","Hair Care","Shampoo 200ml","Mumbai",19,7581,7581],["2026-05-11","Makeup","Foundation Beige","Bangalore",14,11186,11186],["2026-05-11","Skincare","Moisturizer 100ml","Delhi",17,8483,8483],["2026-05-12","Body Care","Body Lotion 200ml","Mumbai",18,7182,7182],["2026-05-12","Hair Care","Conditioner 180ml","Delhi",20,7980,7980],["2026-05-12","Skincare","Face Wash 100ml","Bangalore",21,8379,8379],["2026-05-13","Hair Care","Hair Serum 50ml","Pune",14,11186,11186],["2026-05-13","Skincare","Sunscreen SPF 50","Mumbai",21,14679,14679],["2026-05-13","Makeup","Lipstick Red","Delhi",16,9584,9584],["2026-05-14","Skincare","Moisturizer 100ml","Pune",18,8982,8982],["2026-05-14","Makeup","Kajal Black","Delhi",22,6578,6578],["2026-05-14","Hair Care","Shampoo 200ml","Bangalore",20,7980,7980],["2026-05-14","Makeup","Foundation Beige","Mumbai",13,10387,10387],["2026-05-15","Body Care","Body Lotion 200ml","Bangalore",20,7980,7980],["2026-05-15","Skincare","Face Wash 100ml","Mumbai",19,7581,7581],["2026-05-15","Hair Care","Conditioner 180ml","Delhi",17,6783,6783],["2026-05-16","Skincare","Sunscreen SPF 50","Mumbai",19,13281,13281],["2026-05-16","Makeup","Lipstick Red","Pune",18,10782,10782],["2026-05-16","Hair Care","Hair Serum 50ml","Delhi",16,12784,12784],["2026-05-17","Hair Care","Shampoo 200ml","Delhi",23,9177,9177],["2026-05-17","Skincare","Moisturizer 100ml","Mumbai",15,7485,7485],["2026-05-17","Makeup","Kajal Black","Bangalore",20,5980,5980],["2026-05-18","Body Care","Body Lotion 200ml","Delhi",22,8778,8778],["2026-05-18","Makeup","Foundation Beige","Pune",15,11985,11985],["2026-05-18","Hair Care","Conditioner 180ml","Bangalore",19,7581,7581],["2026-05-19","Skincare","Face Wash 100ml","Mumbai",18,7182,7182],["2026-05-19","Makeup","Lipstick Red","Delhi",20,11980,11980],["2026-05-19","Hair Care","Hair Serum 50ml","Bangalore",15,11985,11985],["2026-05-20","Hair Care","Shampoo 200ml","Delhi",21,8379,8379],["2026-05-20","Skincare","Sunscreen SPF 50","Pune",22,15378,15378],["2026-05-20","Makeup","Kajal Black","Mumbai",18,5382,5382],["2026-05-21","Makeup","Foundation Beige","Delhi",14,11186,11186],["2026-05-21","Skincare","Moisturizer 100ml","Bangalore",17,8483,8483],["2026-05-21","Hair Care","Conditioner 180ml","Mumbai",18,7182,7182],["2026-05-22","Body Care","Body Lotion 200ml","Pune",19,7581,7581],["2026-05-22","Makeup","Lipstick Red","Mumbai",17,10183,10183],["2026-05-22","Skincare","Face Wash 100ml","Delhi",22,8778,8778],["2026-05-23","Hair Care","Hair Serum 50ml","Delhi",17,13583,13583],["2026-05-23","Skincare","Sunscreen SPF 50","Bangalore",20,13980,13980],["2026-05-23","Makeup","Kajal Black","Pune",19,5681,5681],["2026-05-24","Skincare","Moisturizer 100ml","Delhi",19,9481,9481],["2026-05-24","Hair Care","Shampoo 200ml","Mumbai",22,8778,8778],["2026-05-24","Makeup","Foundation Beige","Bangalore",16,12784,12784],["2026-05-25","Hair Care","Conditioner 180ml","Pune",17,6783,6783],["2026-05-25","Skincare","Face Wash 100ml","Mumbai",20,7980,7980],["2026-05-25","Body Care","Body Lotion 200ml","Delhi",21,8379,8379],["2026-05-26","Hair Care","Hair Serum 50ml","Delhi",17,13583,13583],["2026-05-26","Skincare","Sunscreen SPF 50","Mumbai",23,16077,16077],["2026-05-26","Makeup","Lipstick Red","Bangalore",18,10782,10782],["2026-05-27","Hair Care","Shampoo 200ml","Delhi",24,9576,9576],["2026-05-27","Makeup","Kajal Black","Pune",20,5980,5980],["2026-05-27","Skincare","Moisturizer 100ml","Bangalore",18,8982,8982],["2026-05-28","Hair Care","Conditioner 180ml","Delhi",20,7980,7980],["2026-05-28","Makeup","Foundation Beige","Mumbai",15,11985,11985],["2026-05-28","Body Care","Body Lotion 200ml","Pune",21,8379,8379],["2026-05-29","Skincare","Face Wash 100ml","Mumbai",23,9177,9177],["2026-05-29","Makeup","Lipstick Red","Delhi",19,11381,11381],["2026-05-29","Hair Care","Hair Serum 50ml","Bangalore",17,13583,13583],["2026-05-30","Hair Care","Shampoo 200ml","Delhi",20,7980,7980],["2026-05-30","Skincare","Moisturizer 100ml","Bangalore",19,9481,9481],["2026-05-30","Makeup","Kajal Black","Mumbai",22,6578,6578],["2026-05-30","Skincare","Sunscreen SPF 50","Pune",21,14679,14679],["2026-05-31","Hair Care","Conditioner 180ml","Mumbai",21,8379,8379],["2026-05-31","Makeup","Foundation Beige","Delhi",16,12784,12784],["2026-05-31","Body Care","Body Lotion 200ml","Bangalore",23,9177,9177],["2026-05-31","Skincare","Face Wash 100ml","Delhi",20,7980,7980],["2026-06-01","Skincare","Sunscreen SPF 50","Pune",20,13980,13980],["2026-06-01","Skincare","Face Wash 100ml","Delhi",18,7182,7182],["2026-06-01","Hair Care","Hair Serum 50ml","Bangalore",13,10387,10387],["2026-06-01","Makeup","Lipstick Red","Mumbai",16,9584,9584],["2026-06-02","Skincare","Moisturizer 100ml","Bangalore",15,7485,7485],["2026-06-02","Makeup","Kajal Black","Delhi",21,6279,6279],["2026-06-02","Hair Care","Shampoo 200ml","Mumbai",19,7581,7581],["2026-06-03","Makeup","Foundation Beige","Delhi",14,11186,11186],["2026-06-03","Body Care","Body Lotion 200ml","Mumbai",20,7980,7980],["2026-06-03","Hair Care","Conditioner 180ml","Pune",18,7182,7182],["2026-06-03","Skincare","Face Wash 100ml","Delhi",21,8379,8379],["2026-06-04","Hair Care","Hair Serum 50ml","Delhi",15,11985,11985],["2026-06-04","Skincare","Sunscreen SPF 50","Mumbai",17,11883,11883],["2026-06-04","Makeup","Lipstick Red","Bangalore",19,11381,11381],["2026-06-05","Skincare","Moisturizer 100ml","Mumbai",17,8483,8483],["2026-06-05","Makeup","Foundation Beige","Bangalore",12,9588,9588],["2026-06-05","Hair Care","Shampoo 200ml","Delhi",23,9177,9177],["2026-06-05","Makeup","Kajal Black","Pune",20,5980,5980],["2026-06-06","Hair Care","Conditioner 180ml","Pune",16,6384,6384],["2026-06-06","Skincare","Face Wash 100ml","Mumbai",19,7581,7581],["2026-06-06","Body Care","Body Lotion 200ml","Delhi",22,8778,8778],["2026-06-07","Skincare","Sunscreen SPF 50","Delhi",21,14679,14679],["2026-06-07","Makeup","Kajal Black","Mumbai",17,5083,5083],["2026-06-07","Hair Care","Hair Serum 50ml","Bangalore",14,11186,11186],["2026-06-07","Makeup","Lipstick Red","Delhi",18,10782,10782],["2026-06-08","Skincare","Moisturizer 100ml","Delhi",16,7984,7984],["2026-06-08","Makeup","Foundation Beige","Mumbai",13,10387,10387],["2026-06-08","Hair Care","Shampoo 200ml","Pune",21,8379,8379],["2026-06-09","Body Care","Body Lotion 200ml","Delhi",18,7182,7182],["2026-06-09","Hair Care","Conditioner 180ml","Bangalore",19,7581,7581],["2026-06-09","Skincare","Face Wash 100ml","Pune",17,6783,6783],["2026-06-10","Makeup","Kajal Black","Pune",22,6578,6578],["2026-06-10","Skincare","Sunscreen SPF 50","Bangalore",19,13281,13281],["2026-06-10","Hair Care","Hair Serum 50ml","Delhi",16,12784,12784],["2026-06-10","Makeup","Lipstick Red","Mumbai",20,11980,11980],["2026-06-11","Hair Care","Shampoo 200ml","Mumbai",20,7980,7980],["2026-06-11","Skincare","Moisturizer 100ml","Delhi",18,8982,8982],["2026-06-11","Makeup","Foundation Beige","Bangalore",15,11985,11985],["2026-06-12","Skincare","Face Wash 100ml","Bangalore",22,8778,8778],["2026-06-12","Body Care","Body Lotion 200ml","Mumbai",19,7581,7581],["2026-06-12","Hair Care","Conditioner 180ml","Delhi",21,8379,8379],["2026-06-13","Skincare","Sunscreen SPF 50","Mumbai",22,15378,15378],["2026-06-13","Makeup","Lipstick Red","Delhi",17,10183,10183],["2026-06-13","Hair Care","Hair Serum 50ml","Pune",15,11985,11985],["2026-06-14","Skincare","Moisturizer 100ml","Pune",19,9481,9481],["2026-06-14","Hair Care","Shampoo 200ml","Bangalore",21,8379,8379],["2026-06-14","Makeup","Foundation Beige","Mumbai",14,11186,11186],["2026-06-14","Makeup","Kajal Black","Delhi",23,6877,6877],["2026-06-15","Skincare","Face Wash 100ml","Mumbai",20,7980,7980],["2026-06-15","Body Care","Body Lotion 200ml","Bangalore",21,8379,8379],["2026-06-15","Hair Care","Conditioner 180ml","Delhi",18,7182,7182],["2026-06-16","Hair Care","Hair Serum 50ml","Delhi",17,13583,13583],["2026-06-16","Makeup","Lipstick Red","Pune",19,11381,11381],["2026-06-16","Skincare","Sunscreen SPF 50","Mumbai",20,13980,13980],["2026-06-17","Makeup","Kajal Black","Bangalore",21,6279,6279],["2026-06-17","Skincare","Moisturizer 100ml","Mumbai",16,7984,7984],["2026-06-17","Hair Care","Shampoo 200ml","Delhi",24,9576,9576],["2026-06-18","Hair Care","Conditioner 180ml","Bangalore",20,7980,7980],["2026-06-18","Body Care","Body Lotion 200ml","Delhi",23,9177,9177],["2026-06-18","Makeup","Foundation Beige","Pune",16,12784,12784],["2026-06-19","Hair Care","Hair Serum 50ml","Bangalore",16,12784,12784],["2026-06-19","Makeup","Lipstick Red","Delhi",21,12579,12579],["2026-06-19","Skincare","Face Wash 100ml","Mumbai",19,7581,7581],["2026-06-20","Makeup","Kajal Black","Mumbai",19,5681,5681],["2026-06-20","Skincare","Sunscreen SPF 50","Pune",23,16077,16077],["2026-06-20","Hair Care","Shampoo 200ml","Delhi",22,8778,8778],["2026-06-21","Skincare","Moisturizer 100ml","Bangalore",18,8982,8982],["2026-06-21","Hair Care","Conditioner 180ml","Mumbai",19,7581,7581],["2026-06-21","Makeup","Foundation Beige","Delhi",15,11985,11985],["2026-06-22","Body Care","Body Lotion 200ml","Pune",20,7980,7980],["2026-06-22","Skincare","Face Wash 100ml","Delhi",23,9177,9177],["2026-06-22","Makeup","Lipstick Red","Mumbai",18,10782,10782],["2026-06-23","Skincare","Sunscreen SPF 50","Bangalore",21,14679,14679],["2026-06-23","Makeup","Kajal Black","Pune",20,5980,5980],["2026-06-23","Hair Care","Hair Serum 50ml","Delhi",18,14382,14382],["2026-06-24","Hair Care","Shampoo 200ml","Mumbai",23,9177,9177],["2026-06-24","Skincare","Moisturizer 100ml","Delhi",20,9980,9980],["2026-06-24","Makeup","Foundation Beige","Bangalore",17,13583,13583],["2026-06-25","Body Care","Body Lotion 200ml","Delhi",22,8778,8778],["2026-06-25","Hair Care","Conditioner 180ml","Pune",18,7182,7182],["2026-06-25","Skincare","Face Wash 100ml","Mumbai",21,8379,8379],["2026-06-26","Hair Care","Hair Serum 50ml","Delhi",18,14382,14382],["2026-06-26","Makeup","Lipstick Red","Bangalore",19,11381,11381],["2026-06-26","Skincare","Sunscreen SPF 50","Mumbai",24,16776,16776],["2026-06-27","Hair Care","Shampoo 200ml","Delhi",25,9975,9975],["2026-06-27","Skincare","Moisturizer 100ml","Bangalore",19,9481,9481],["2026-06-27","Makeup","Kajal Black","Pune",21,6279,6279],["2026-06-28","Body Care","Body Lotion 200ml","Pune",22,8778,8778],["2026-06-28","Hair Care","Conditioner 180ml","Delhi",21,8379,8379],["2026-06-28","Makeup","Foundation Beige","Mumbai",16,12784,12784],["2026-06-29","Hair Care","Hair Serum 50ml","Bangalore",18,14382,14382],["2026-06-29","Skincare","Face Wash 100ml","Mumbai",24,9576,9576],["2026-06-29","Makeup","Lipstick Red","Delhi",20,11980,11980],["2026-06-30","Skincare","Moisturizer 100ml","Bangalore",20,9980,9980],["2026-06-30","Skincare","Sunscreen SPF 50","Pune",22,15378,15378],["2026-06-30","Makeup","Kajal Black","Mumbai",23,6877,6877],["2026-06-30","Makeup","Foundation Beige","Delhi",17,13583,13583],["2026-06-30","Hair Care","Shampoo 200ml","Delhi",21,8379,8379],["2026-06-30","Hair Care","Conditioner 180ml","Mumbai",22,8778,8778],["2026-06-30","Body Care","Body Lotion 200ml","Bangalore",24,9576,9576],["2026-07-01","Makeup","Lipstick Red","Mumbai",17,10183,10183],["2026-07-01","Skincare","Sunscreen SPF 50","Pune",21,14679,14679],["2026-07-01","Skincare","Face Wash 100ml","Delhi",19,7581,7581],["2026-07-01","Hair Care","Hair Serum 50ml","Bangalore",14,11186,11186],["2026-07-02","Skincare","Moisturizer 100ml","Bangalore",16,7984,7984],["2026-07-02","Makeup","Kajal Black","Delhi",22,6578,6578],["2026-07-02","Hair Care","Shampoo 200ml","Mumbai",20,7980,7980],["2026-07-03","Makeup","Foundation Beige","Delhi",15,11985,11985],["2026-07-03","Skincare","Face Wash 100ml","Delhi",22,8778,8778],["2026-07-03","Body Care","Body Lotion 200ml","Mumbai",21,8379,8379],["2026-07-03","Hair Care","Conditioner 180ml","Pune",19,7581,7581],["2026-07-04","Hair Care","Hair Serum 50ml","Delhi",16,12784,12784],["2026-07-04","Makeup","Lipstick Red","Bangalore",20,11980,11980],["2026-07-04","Skincare","Sunscreen SPF 50","Mumbai",18,12582,12582],["2026-07-05","Makeup","Kajal Black","Pune",21,6279,6279],["2026-07-05","Skincare","Moisturizer 100ml","Mumbai",18,8982,8982],["2026-07-05","Hair Care","Shampoo 200ml","Delhi",24,9576,9576],["2026-07-05","Makeup","Foundation Beige","Bangalore",13,10387,10387],["2026-07-06","Skincare","Face Wash 100ml","Mumbai",20,7980,7980],["2026-07-06","Body Care","Body Lotion 200ml","Delhi",23,9177,9177],["2026-07-06","Hair Care","Conditioner 180ml","Pune",17,6783,6783],["2026-07-07","Skincare","Sunscreen SPF 50","Delhi",22,15378,15378],["2026-07-07","Makeup","Kajal Black","Mumbai",18,5382,5382],["2026-07-07","Makeup","Lipstick Red","Delhi",19,11381,11381],["2026-07-07","Hair Care","Hair Serum 50ml","Bangalore",15,11985,11985],["2026-07-08","Hair Care","Shampoo 200ml","Pune",22,8778,8778],["2026-07-08","Makeup","Foundation Beige","Mumbai",14,11186,11186],["2026-07-08","Skincare","Moisturizer 100ml","Delhi",17,8483,8483],["2026-07-09","Body Care","Body Lotion 200ml","Delhi",19,7581,7581],["2026-07-09","Hair Care","Conditioner 180ml","Bangalore",20,7980,7980],["2026-07-09","Skincare","Face Wash 100ml","Pune",18,7182,7182],["2026-07-10","Skincare","Sunscreen SPF 50","Bangalore",20,13980,13980],["2026-07-10","Hair Care","Hair Serum 50ml","Delhi",17,13583,13583],["2026-07-10","Makeup","Lipstick Red","Mumbai",21,12579,12579],["2026-07-10","Makeup","Kajal Black","Pune",23,6877,6877],["2026-07-11","Skincare","Moisturizer 100ml","Delhi",19,9481,9481],["2026-07-11","Hair Care","Shampoo 200ml","Mumbai",21,8379,8379],["2026-07-11","Makeup","Foundation Beige","Bangalore",16,12784,12784],["2026-07-12","Skincare","Face Wash 100ml","Bangalore",23,9177,9177],["2026-07-12","Hair Care","Conditioner 180ml","Delhi",22,8778,8778],["2026-07-12","Body Care","Body Lotion 200ml","Mumbai",20,7980,7980],["2026-07-13","Hair Care","Hair Serum 50ml","Pune",16,12784,12784],["2026-07-13","Skincare","Sunscreen SPF 50","Mumbai",23,16077,16077],["2026-07-13","Makeup","Lipstick Red","Delhi",18,10782,10782],["2026-07-14","Makeup","Foundation Beige","Mumbai",15,11985,11985],["2026-07-14","Skincare","Moisturizer 100ml","Pune",20,9980,9980],["2026-07-14","Hair Care","Shampoo 200ml","Bangalore",22,8778,8778],["2026-07-14","Makeup","Kajal Black","Delhi",24,7176,7176],["2026-07-15","Skincare","Face Wash 100ml","Mumbai",21,8379,8379],["2026-07-15","Hair Care","Conditioner 180ml","Delhi",19,7581,7581],["2026-07-15","Body Care","Body Lotion 200ml","Bangalore",22,8778,8778],["2026-07-16","Skincare","Sunscreen SPF 50","Mumbai",21,14679,14679],["2026-07-16","Makeup","Lipstick Red","Pune",20,11980,11980],["2026-07-16","Hair Care","Hair Serum 50ml","Delhi",18,14382,14382],["2026-07-17","Makeup","Kajal Black","Bangalore",22,6578,6578],["2026-07-17","Hair Care","Shampoo 200ml","Delhi",25,9975,9975],["2026-07-17","Skincare","Moisturizer 100ml","Mumbai",17,8483,8483],["2026-07-18","Makeup","Foundation Beige","Pune",17,13583,13583],["2026-07-18","Hair Care","Conditioner 180ml","Bangalore",21,8379,8379],["2026-07-18","Body Care","Body Lotion 200ml","Delhi",24,9576,9576],["2026-07-19","Makeup","Lipstick Red","Delhi",22,13178,13178],["2026-07-19","Hair Care","Hair Serum 50ml","Bangalore",17,13583,13583],["2026-07-19","Skincare","Face Wash 100ml","Mumbai",20,7980,7980],["2026-07-20","Hair Care","Shampoo 200ml","Delhi",23,9177,9177],["2026-07-20","Makeup","Kajal Black","Mumbai",20,5980,5980],["2026-07-20","Skincare","Sunscreen SPF 50","Pune",24,16776,16776],["2026-07-21","Hair Care","Conditioner 180ml","Mumbai",20,7980,7980],["2026-07-21","Skincare","Moisturizer 100ml","Bangalore",19,9481,9481],["2026-07-21","Makeup","Foundation Beige","Delhi",16,12784,12784],["2026-07-22","Makeup","Lipstick Red","Mumbai",19,11381,11381],["2026-07-22","Body Care","Body Lotion 200ml","Pune",21,8379,8379],["2026-07-22","Skincare","Face Wash 100ml","Delhi",24,9576,9576],["2026-07-23","Hair Care","Hair Serum 50ml","Delhi",19,15181,15181],["2026-07-23","Makeup","Kajal Black","Pune",21,6279,6279],["2026-07-23","Skincare","Sunscreen SPF 50","Bangalore",22,15378,15378],["2026-07-24","Skincare","Moisturizer 100ml","Delhi",21,10479,10479],["2026-07-24","Hair Care","Shampoo 200ml","Mumbai",24,9576,9576],["2026-07-24","Makeup","Foundation Beige","Bangalore",18,14382,14382],["2026-07-25","Hair Care","Conditioner 180ml","Pune",19,7581,7581],["2026-07-25","Body Care","Body Lotion 200ml","Delhi",23,9177,9177],["2026-07-25","Skincare","Face Wash 100ml","Mumbai",22,8778,8778],["2026-07-26","Skincare","Sunscreen SPF 50","Mumbai",25,17475,17475],["2026-07-26","Hair Care","Hair Serum 50ml","Delhi",19,15181,15181],["2026-07-26","Makeup","Lipstick Red","Bangalore",20,11980,11980],["2026-07-27","Hair Care","Shampoo 200ml","Delhi",26,10374,10374],["2026-07-27","Skincare","Moisturizer 100ml","Bangalore",20,9980,9980],["2026-07-27","Makeup","Kajal Black","Pune",22,6578,6578],["2026-07-28","Hair Care","Conditioner 180ml","Delhi",22,8778,8778],["2026-07-28","Body Care","Body Lotion 200ml","Pune",23,9177,9177],["2026-07-28","Makeup","Foundation Beige","Mumbai",17,13583,13583],["2026-07-29","Makeup","Lipstick Red","Delhi",21,12579,12579],["2026-07-29","Skincare","Face Wash 100ml","Mumbai",25,9975,9975],["2026-07-29","Hair Care","Hair Serum 50ml","Bangalore",19,15181,15181],["2026-07-30","Makeup","Kajal Black","Mumbai",24,7176,7176],["2026-07-30","Skincare","Moisturizer 100ml","Bangalore",21,10479,10479],["2026-07-30","Hair Care","Shampoo 200ml","Delhi",22,8778,8778],["2026-07-30","Skincare","Sunscreen SPF 50","Pune",23,16077,16077],["2026-07-31","Makeup","Foundation Beige","Delhi",18,14382,14382],["2026-07-31","Body Care","Body Lotion 200ml","Bangalore",25,9975,9975],["2026-07-31","Skincare","Face Wash 100ml","Delhi",21,8379,8379],["2026-07-31","Hair Care","Conditioner 180ml","Mumbai",23,9177,9177]]};
+
+var $=function(s){return document.querySelector(s)};
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul'];
+var D=RAW.rows.map(function(r){return {date:r[0],m:+r[0].slice(5,7),cat:r[1],prod:r[2],city:r[3],units:r[4],sales:r[5],rep:r[6]}});
+function uniq(k){return Array.from(new Set(D.map(function(d){return d[k]}))).sort()}
+var CATS=uniq('cat'),CITIES=uniq('city'),PRODS=uniq('prod');
+var PCAT={};D.forEach(function(d){PCAT[d.prod]=d.cat});
+var CC={'Skincare':'#0ea5b7','Hair Care':'#7c4dff','Makeup':'#ec3b7a','Body Care':'#f59e0b'};
+var S={months:new Set([1,2,3,4,5,6,7]),cat:'All',city:'All',prod:'All',q:'',sort:'date',dir:1,page:0};
+var PAGE=12;
+
+function inr(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+function cmp(n){return n>=1e6?'₹'+(n/1e6).toFixed(2)+'M':n>=1e3?'₹'+Math.round(n/1e3)+'K':'₹'+Math.round(n)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function sum(rows,f){f=f||'sales';var t=0;rows.forEach(function(r){t+=r[f]});return t}
+function sumBy(rows,key,f){var m=new Map();rows.forEach(function(r){m.set(r[key],(m.get(r[key])||0)+r[f||'sales'])});return m}
+function top(rows,key){var best=null;sumBy(rows,key).forEach(function(v,k){if(!best||v>best.v)best={k:k,v:v}});return best}
+function base(ig){ig=ig||{};return D.filter(function(d){
+  return (ig.month||S.months.has(d.m))&&(ig.cat||S.cat==='All'||d.cat===S.cat)&&(ig.city||S.city==='All'||d.city===S.city)&&(ig.prod||S.prod==='All'||d.prod===S.prod)})}
+function wOf(sel,min,max){var w=$(sel).clientWidth||min;return Math.max(min,Math.min(w,max))}
+function empty(){return '<div class="empty">No sales match these filters. Use Reset filters to see everything.</div>'}
+function monthTotals(rows){var t=[0,0,0,0,0,0,0,0];rows.forEach(function(r){t[r.m]+=r.sales});return t}
+function act(a,label){return 'data-act="'+a+'" tabindex="0" role="button" aria-label="'+esc(label)+'"'}
+
+/* ---------- hero ---------- */
+function renderHero(f){
+  $('#totalSales').textContent=f.length?inr(sum(f)):'₹0';
+  var t=monthTotals(base({month:1}));
+  var sel=Array.from(S.months).sort(function(a,b){return a-b});
+  var g;
+  if(sel.length>=2&&t[sel[0]]>0){var p=(t[sel[sel.length-1]]/t[sel[0]]-1)*100;
+    g=(p>=0?'▲ ':'▼ ')+Math.abs(p).toFixed(1)+'% from '+MONTHS[sel[0]-1]+' to '+MONTHS[sel[sel.length-1]-1]}
+  else g='Select two or more months to see growth';
+  $('#growth').textContent=g;
+  var W=380,H=140,pl=16,pr=16,pt=16,pb=30,max=Math.max.apply(null,t.slice(1)),min=Math.min.apply(null,t.slice(1));
+  if(!(max>0)){$('#spark').innerHTML='<div class="empty" style="color:#f3e6fb">No data</div>';return}
+  var lo=min*0.9,span=(max-lo)||1,step=(W-pl-pr)/6,pts=[];
+  for(var m=1;m<=7;m++)pts.push([pl+(m-1)*step,pt+(H-pt-pb)*(1-(t[m]-lo)/span)]);
+  var line=pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ');
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly sales trend">';
+  s+='<polygon points="'+pl+','+(H-pb)+' '+line+' '+(W-pr)+','+(H-pb)+'" fill="rgba(255,255,255,.18)"/>';
+  s+='<polyline points="'+line+'" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  pts.forEach(function(p,i){var m=i+1,on=S.months.has(m);
+    s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(on?6:3.5)+'" fill="#fff" opacity="'+(on?1:.55)+'" data-tip="'+MONTHS[i]+' 2026: '+inr(t[m])+'"/>';
+    s+='<text x="'+p[0]+'" y="'+(H-10)+'" text-anchor="middle" font-size="11.5" fill="#fff">'+MONTHS[i]+'</text>'});
+  $('#spark').innerHTML=s+'</svg>';
+}
+
+/* ---------- kpis ---------- */
+function renderKpis(f){
+  var n=f.length,sales=sum(f),units=sum(f,'units'),tp=top(f,'prod'),tc=top(f,'city');
+  var T=[
+    {c:'k1',l:'Units sold',v:n?units.toLocaleString('en-IN'):'–',s:n?(units/n).toFixed(1)+' units per transaction':'No data'},
+    {c:'k2',l:'Average sale',v:n?inr(sales/n):'–',s:'per transaction'},
+    {c:'k3',l:'Transactions',v:n?n.toLocaleString('en-IN'):'–',s:'in '+S.months.size+' of 7 months'},
+    {c:'k4',l:'Top product',v:tp?tp.k:'–',s:tp?cmp(tp.v)+', '+(tp.v/sales*100).toFixed(1)+'% of sales':'No data'},
+    {c:'k5',l:'Top city',v:tc?tc.k:'–',s:tc?cmp(tc.v)+', '+(tc.v/sales*100).toFixed(1)+'% of sales':'No data'}];
+  $('#kpis').innerHTML=T.map(function(k){return '<div class="kpi '+k.c+'"><div class="l">'+k.l+'</div><div class="v">'+esc(k.v)+'</div><div class="s">'+esc(k.s)+'</div></div>'}).join('');
+}
+
+/* ---------- monthly bars ---------- */
+function chartMonthly(){
+  var t=monthTotals(base({month:1}));
+  var W=wOf('#cMonthly',300,900),nar=W<520,H=W>=700?390:310,L=nar?42:52,R=8,T=26,B=60,pw=W-L-R,ph=H-T-B,max=Math.max.apply(null,t.slice(1));
+  if(!(max>0)){$('#cMonthly').innerHTML=empty();return}
+  max*=1.12;var step=pw/7,bw=step*.62;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly sales bar chart"><defs><linearGradient id="gM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec3b7a"/><stop offset="1" stop-color="#7c4dff"/></linearGradient></defs>';
+  for(var i=0;i<=4;i++){var y=T+ph-ph*i/4;
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#ece4f6"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="'+(nar?10:11)+'" fill="#65567a">'+cmp(max*i/4)+'</text>'}
+  for(var m=1;m<=7;m++){
+    var x=L+(m-1)*step+(step-bw)/2,h=t[m]/max*ph,y0=T+ph-h,on=S.months.has(m);
+    var mom=m>1&&t[m-1]>0?(t[m]/t[m-1]-1)*100:null;
+    s+='<g '+act('month:'+m,MONTHS[m-1]+' 2026, '+inr(t[m]))+' data-tip="'+MONTHS[m-1]+' 2026: '+inr(t[m])+'" opacity="'+(on?1:.3)+'">';
+    s+='<rect x="'+x+'" y="'+y0+'" width="'+bw+'" height="'+h+'" rx="8" fill="url(#gM)"/>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(y0-7)+'" text-anchor="middle" font-size="'+(nar?10.5:12.5)+'" font-weight="700" fill="#24123a">'+cmp(t[m])+'</text>';
+    s+='<text x="'+(x+bw/2)+'" y="'+(H-34)+'" text-anchor="middle" font-size="'+(nar?11.5:13)+'" font-weight="600" fill="#24123a">'+MONTHS[m-1]+'</text>';
+    if(mom!==null)s+='<text x="'+(x+bw/2)+'" y="'+(H-15)+'" text-anchor="middle" font-size="'+(nar?10.5:12)+'" font-weight="700" fill="'+(mom>=0?'#15803d':'#b91c1c')+'">'+(mom>=0?'+':'')+mom.toFixed(1)+'%</text>';
+    s+='</g>'}
+  $('#cMonthly').innerHTML=s+'</svg>';
+}
+
+/* ---------- donut ---------- */
+function chartDonut(){
+  var rows=base({cat:1}),g=sumBy(rows,'cat'),tot=sum(rows);
+  if(!(tot>0)){$('#cDonut').innerHTML=empty();return}
+  var list=CATS.map(function(c){return [c,g.get(c)||0]}).sort(function(a,b){return b[1]-a[1]});
+  var cx=105,cy=105,R=95,r=60,a0=-Math.PI/2,s='<svg viewBox="0 0 210 210" role="img" aria-label="Sales by category donut chart">';
+  var nz=list.filter(function(x){return x[1]>0});
+  list.forEach(function(x){
+    if(!(x[1]>0))return;
+    var on=S.cat==='All'||S.cat===x[0],f=x[1]/tot,a1=a0+f*Math.PI*2;
+    var tip=x[0]+': '+inr(x[1])+' ('+(f*100).toFixed(1)+'%)';
+    if(nz.length===1){s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+((R+r)/2)+'" fill="none" stroke="'+CC[x[0]]+'" stroke-width="'+(R-r)+'" '+act('cat:'+x[0],tip)+' data-tip="'+tip+'"/>'}
+    else{
+      var lg=f>.5?1:0,p=function(a,rad){return (cx+rad*Math.cos(a)).toFixed(2)+' '+(cy+rad*Math.sin(a)).toFixed(2)};
+      s+='<path d="M'+p(a0,R)+' A'+R+' '+R+' 0 '+lg+' 1 '+p(a1,R)+' L'+p(a1,r)+' A'+r+' '+r+' 0 '+lg+' 0 '+p(a0,r)+' Z" fill="'+CC[x[0]]+'" stroke="#fff" stroke-width="2" opacity="'+(on?1:.3)+'" '+act('cat:'+x[0],tip)+' data-tip="'+tip+'"/>'}
+    a0=a1});
+  s+='<text x="'+cx+'" y="'+(cy+2)+'" text-anchor="middle" font-size="20" font-weight="700" font-family="Palatino Linotype,Georgia,serif" fill="#24123a">'+cmp(tot)+'</text>';
+  s+='<text x="'+cx+'" y="'+(cy+20)+'" text-anchor="middle" font-size="12" fill="#65567a">total sales</text></svg>';
+  var lis=list.map(function(x){var on=S.cat==='All'||S.cat===x[0];
+    return '<li style="opacity:'+(on?1:.45)+'"><i style="background:'+CC[x[0]]+'"></i><button class="lg" '+act('cat:'+x[0],x[0])+' style="justify-self:start">'+x[0]+'</button><b>'+(x[1]/tot*100).toFixed(1)+'%<small>'+cmp(x[1])+'</small></b></li>'}).join('');
+  $('#cDonut').innerHTML='<div class="donut-wrap">'+s+'<ul class="dl">'+lis+'</ul></div>';
+}
+
+/* ---------- legends ---------- */
+function legendHTML(){return CATS.map(function(c){var on=S.cat==='All'||S.cat===c;
+  return '<button class="lg" '+act('cat:'+c,c)+' aria-pressed="'+on+'"><i style="background:'+CC[c]+'"></i>'+c+'</button>'}).join('')}
+
+/* ---------- products ---------- */
+function chartProducts(){
+  var rows=base({prod:1}),g=sumBy(rows,'prod'),tot=sum(rows);
+  if(!(tot>0)){$('#cProducts').innerHTML=empty();return}
+  var list=Array.from(g.entries()).sort(function(a,b){return b[1]-a[1]}),max=list[0][1];
+  var W=wOf('#cProducts',300,900),nar=W<520,rh=34,H=list.length*rh+6,lx=nar?120:150,rx=nar?92:118,bw=W-lx-rx;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Sales by product bar chart">';
+  list.forEach(function(x,i){
+    var y=i*rh+4,w=Math.max(x[1]/max*bw,2),on=S.prod==='All'||S.prod===x[0],c=CC[PCAT[x[0]]];
+    var tip=x[0]+' ('+PCAT[x[0]]+'): '+inr(x[1])+', '+(x[1]/tot*100).toFixed(1)+'% of sales';
+    s+='<g '+act('prod:'+x[0],tip)+' data-tip="'+tip+'" opacity="'+(on?1:.3)+'">';
+    s+='<text x="'+(lx-10)+'" y="'+(y+19)+'" text-anchor="end" font-size="'+(nar?12:13)+'" font-weight="600" fill="#24123a">'+esc(x[0])+'</text>';
+    s+='<rect x="'+lx+'" y="'+y+'" width="'+w+'" height="26" rx="7" fill="'+c+'"/>';
+    s+='<text x="'+(lx+w+8)+'" y="'+(y+18)+'" font-size="'+(nar?11.5:12.5)+'" font-weight="700" fill="#24123a">'+cmp(x[1])+'  '+(x[1]/tot*100).toFixed(1)+'%</text></g>'});
+  $('#cProducts').innerHTML=s+'</svg>';
+}
+
+/* ---------- cities ---------- */
+function chartCity(){
+  var rows=base({city:1}),g=sumBy(rows,'city'),tot=sum(rows);
+  if(!(tot>0)){$('#cCity').innerHTML=empty();return}
+  var list=Array.from(g.entries()).sort(function(a,b){return b[1]-a[1]}),max=list[0][1]*1.15;
+  var W=wOf('#cCity',280,640),H=300,L=10,R=10,T=26,B=62,pw=W-L-R,ph=H-T-B,step=pw/list.length,bw=Math.min(step*.6,70);
+  var shades=['#3730a3','#4f46e5','#6d6bf0','#8f8df5'];
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Sales by city column chart">';
+  list.forEach(function(x,i){
+    var h=x[1]/max*ph,xx=L+i*step+(step-bw)/2,y0=T+ph-h,on=S.city==='All'||S.city===x[0];
+    var tip=x[0]+': '+inr(x[1])+', '+(x[1]/tot*100).toFixed(1)+'% of sales';
+    s+='<g '+act('city:'+x[0],tip)+' data-tip="'+tip+'" opacity="'+(on?1:.3)+'">';
+    s+='<rect x="'+xx+'" y="'+y0+'" width="'+bw+'" height="'+h+'" rx="9" fill="'+shades[Math.min(i,3)]+'"/>';
+    s+='<text x="'+(xx+bw/2)+'" y="'+(y0-8)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#24123a">'+cmp(x[1])+'</text>';
+    s+='<text x="'+(xx+bw/2)+'" y="'+(H-36)+'" text-anchor="middle" font-size="13" font-weight="600" fill="#24123a">'+x[0]+'</text>';
+    s+='<text x="'+(xx+bw/2)+'" y="'+(H-17)+'" text-anchor="middle" font-size="12" fill="#65567a">'+(x[1]/tot*100).toFixed(1)+'%</text></g>'});
+  $('#cCity').innerHTML=s+'</svg>';
+}
+
+/* ---------- category trend ---------- */
+function chartTrend(){
+  var draw=S.cat==='All'?CATS:[S.cat],rows=base({month:1,cat:1}).filter(function(r){return draw.indexOf(r.cat)>-1});
+  var series={};draw.forEach(function(c){series[c]=[0,0,0,0,0,0,0,0]});
+  rows.forEach(function(r){series[r.cat][r.m]+=r.sales});
+  var max=0;draw.forEach(function(c){max=Math.max(max,Math.max.apply(null,series[c].slice(1)))});
+  if(!(max>0)){$('#cTrend').innerHTML=empty();return}
+  max*=1.12;
+  var W=wOf('#cTrend',300,900),H=300,nar=W<520,L=nar?42:52,R=12,T=16,B=36,pw=W-L-R,ph=H-T-B,step=pw/7;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Category sales trend line chart">';
+  for(var m=1;m<=7;m++)if(S.months.has(m))s+='<rect x="'+(L+(m-1)*step)+'" y="'+T+'" width="'+step+'" height="'+ph+'" fill="#f3ecfb"/>';
+  for(var i=0;i<=4;i++){var y=T+ph-ph*i/4;
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#e1d5f0"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="'+(nar?10:11)+'" fill="#65567a">'+cmp(max*i/4)+'</text>'}
+  for(m=1;m<=7;m++)s+='<text x="'+(L+(m-1)*step+step/2)+'" y="'+(H-12)+'" text-anchor="middle" font-size="'+(nar?11.5:13)+'" font-weight="600" fill="#24123a">'+MONTHS[m-1]+'</text>';
+  draw.forEach(function(c){
+    var pts=[];for(var m=1;m<=7;m++)pts.push([L+(m-1)*step+step/2,T+ph-series[c][m]/max*ph]);
+    s+='<polyline points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')+'" fill="none" stroke="'+CC[c]+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    pts.forEach(function(p,i){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#fff" stroke="'+CC[c]+'" stroke-width="3" data-tip="'+c+', '+MONTHS[i]+': '+inr(series[c][i+1])+'"/>'})});
+  $('#cTrend').innerHTML=s+'</svg>';
+}
+
+/* ---------- podium ---------- */
+function renderPodium(){
+  var rows=base({prod:1}),g=sumBy(rows,'prod'),u=sumBy(rows,'prod','units'),tot=sum(rows);
+  var list=Array.from(g.entries()).sort(function(a,b){return b[1]-a[1]}).slice(0,3);
+  if(!list.length){$('#podium').innerHTML=empty();return}
+  $('#podium').innerHTML=list.map(function(x,i){
+    return '<div class="pod"><div class="medal m'+(i+1)+'" aria-label="Rank '+(i+1)+'">'+(i+1)+'</div><div><div class="n">'+esc(x[0])+'</div><span class="tag" style="background:'+CC[PCAT[x[0]]]+'">'+PCAT[x[0]]+'</span></div><div class="a">'+inr(x[1])+'<small>'+(x[1]/tot*100).toFixed(1)+'% of sales, '+u.get(x[0]).toLocaleString('en-IN')+' units</small></div></div>'}).join('');
+}
+
+/* ---------- heatmap ---------- */
+function renderHeat(f){
+  if(!f.length){$('#heat').innerHTML=empty();return}
+  var cities=S.city==='All'?CITIES:[S.city],key={},rt={},ct={},max=0;
+  f.forEach(function(r){var k=r.prod+'|'+r.city;key[k]=(key[k]||0)+r.sales;rt[r.prod]=(rt[r.prod]||0)+r.sales;ct[r.city]=(ct[r.city]||0)+r.sales});
+  Object.keys(key).forEach(function(k){max=Math.max(max,key[k])});
+  var prods=Object.keys(rt).sort(function(a,b){return rt[b]-rt[a]});
+  var h='<table class="heat"><thead><tr><th scope="col">Product</th>'+cities.map(function(c){return '<th scope="col">'+c+'</th>'}).join('')+'<th scope="col">Total</th></tr></thead><tbody>';
+  prods.forEach(function(p){
+    h+='<tr><td><span class="pn"><i style="background:'+CC[PCAT[p]]+'"></i>'+esc(p)+'</span></td>';
+    cities.forEach(function(c){var v=key[p+'|'+c]||0,a=v?(.1+.85*v/max):0,dark=a>.5;
+      h+='<td style="background:'+(v?'rgba(194,24,91,'+a.toFixed(2)+')':'transparent')+';color:'+(dark?'#fff':'#24123a')+'" title="'+esc(p)+', '+c+': '+inr(v)+'">'+(v?Math.round(v/1000).toLocaleString('en-IN'):'–')+'</td>'});
+    h+='<td><b>'+Math.round(rt[p]/1000).toLocaleString('en-IN')+'</b></td></tr>'});
+  h+='</tbody><tfoot><tr><td>Total</td>'+cities.map(function(c){return '<td>'+Math.round((ct[c]||0)/1000).toLocaleString('en-IN')+'</td>'}).join('')+'<td>'+Math.round(sum(f)/1000).toLocaleString('en-IN')+'</td></tr></tfoot></table>';
+  $('#heat').innerHTML=h;
+}
+
+/* ---------- insights ---------- */
+function renderInsights(f){
+  var el=$('#insights');
+  if(!f.length){el.innerHTML='<li>No data for these filters.</li>';return}
+  var tot=sum(f),tp=top(f,'prod'),tc=top(f,'city'),tcat=top(f,'cat'),L=[];
+  L.push(['#ec3b7a','<b>'+esc(tp.k)+'</b> leads with '+inr(tp.v)+', '+(tp.v/tot*100).toFixed(1)+'% of sales in this view.']);
+  L.push(['#7c4dff','<b>'+esc(tcat.k)+'</b> is the biggest category at '+(tcat.v/tot*100).toFixed(1)+'% of sales.']);
+  L.push(['#4f46e5','<b>'+esc(tc.k)+'</b> is the strongest city with '+inr(tc.v)+' ('+(tc.v/tot*100).toFixed(1)+'%).']);
+  var t=monthTotals(f),best=0,worst=0;
+  for(var m=1;m<=7;m++)if(S.months.has(m)){if(!best||t[m]>t[best])best=m;if(!worst||t[m]<t[worst])worst=m}
+  if(best&&S.months.size>1)L.push(['#0ea5b7','Best month is <b>'+MONTHS[best-1]+'</b> ('+inr(t[best])+') and the lowest is <b>'+MONTHS[worst-1]+'</b> ('+inr(t[worst])+').']);
+  var sm=sumBy(f,'prod'),low=null;sm.forEach(function(v,k){if(!low||v<low.v)low={k:k,v:v}});
+  if(sm.size>1)L.push(['#f59e0b','<b>'+esc(low.k)+'</b> is the weakest product here with '+inr(low.v)+' ('+(low.v/tot*100).toFixed(1)+'%).']);
+  el.innerHTML=L.map(function(x){return '<li style="--c:'+x[0]+'">'+x[1]+'</li>'}).join('');
+}
+
+/* ---------- table ---------- */
+function tableRows(){
+  var rows=base(),q=S.q.trim().toLowerCase();
+  if(q)rows=rows.filter(function(r){return (r.date+' '+r.cat+' '+r.prod+' '+r.city).toLowerCase().indexOf(q)>-1});
+  var k=S.sort,d=S.dir;
+  return rows.slice().sort(function(a,b){var x=a[k],y=b[k],c=typeof x==='number'?x-y:String(x).localeCompare(String(y));return (c*d)||a.date.localeCompare(b.date)||a.prod.localeCompare(b.prod)});
+}
+function renderTable(){
+  var rows=tableRows(),n=rows.length,pages=Math.max(1,Math.ceil(n/PAGE));
+  if(S.page>=pages)S.page=pages-1;
+  var from=S.page*PAGE,slice=rows.slice(from,from+PAGE);
+  $('#tbody').innerHTML=slice.length?slice.map(function(r){
+    return '<tr><td>'+r.date+'</td><td><span class="tag" style="background:'+CC[r.cat]+'">'+r.cat+'</span></td><td>'+esc(r.prod)+'</td><td>'+r.city+'</td><td class="num">'+r.units+'</td><td class="num">'+inr(r.sales)+(r.sales!==r.rep?' <span class="fix" title="Reported value was '+inr(r.rep)+'">Corrected</span>':'')+'</td></tr>'}).join(''):'<tr><td colspan="6">'+empty()+'</td></tr>';
+  $('#range').textContent=n?('Showing '+(from+1)+' to '+Math.min(from+PAGE,n)+' of '+n.toLocaleString('en-IN')+' rows'):'No rows';
+  $('#count').textContent=n.toLocaleString('en-IN')+' matching rows';
+  $('#prev').disabled=S.page===0;$('#next').disabled=S.page>=pages-1;
+  Array.prototype.forEach.call(document.querySelectorAll('#dt thead th'),function(th){
+    th.setAttribute('aria-sort',th.dataset.th===S.sort?(S.dir>0?'ascending':'descending'):'none')});
+}
+
+/* ---------- controls ---------- */
+function buildControls(){
+  $('#monthChips').innerHTML=MONTHS.map(function(m,i){return '<button class="chip" type="button" data-act="month:'+(i+1)+'" aria-pressed="true">'+m+'</button>'}).join('');
+  function opts(id,all,list){$(id).innerHTML='<option value="All">'+all+'</option>'+list.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')}
+  opts('#fCat','All categories',CATS);opts('#fCity','All cities',CITIES);opts('#fProd','All products',PRODS);
+}
+function syncControls(){
+  Array.prototype.forEach.call(document.querySelectorAll('#monthChips .chip'),function(b){b.setAttribute('aria-pressed',S.months.has(+b.dataset.act.split(':')[1]))});
+  $('#fCat').value=S.cat;$('#fCity').value=S.city;$('#fProd').value=S.prod;
+}
+function toggle(key,v){S[key]=S[key]===v?'All':v}
+function apply(a,v){
+  if(a==='month'){v=+v;if(S.months.has(v)){if(S.months.size>1)S.months.delete(v)}else S.months.add(v)}
+  else if(a==='cat'){toggle('cat',v);if(S.prod!=='All'&&S.cat!=='All'&&PCAT[S.prod]!==S.cat)S.prod='All'}
+  else if(a==='city')toggle('city',v);
+  else if(a==='prod'){toggle('prod',v);if(S.prod!=='All')S.cat='All'}
+  S.page=0;render();
+}
+function csv(){
+  var rows=tableRows(),q=function(x){x=String(x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  var out=['Date,Category,Product,City,Units,Sales,Sales_Reported'].concat(rows.map(function(r){return [r.date,r.cat,r.prod,r.city,r.units,r.sales,r.rep].map(q).join(',')})).join('\n');
+  var url=URL.createObjectURL(new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+  a.href=url;a.download='glowcraft_filtered_sales.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
+}
+
+function render(){
+  var f=base();
+  syncControls();renderHero(f);renderKpis(f);
+  chartMonthly();chartDonut();chartProducts();chartCity();chartTrend();renderPodium();renderHeat(f);renderInsights(f);renderTable();
+  $('#lgProd').innerHTML=legendHTML();$('#lgTrend').innerHTML=legendHTML();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(t){var p=t.getAttribute('data-act').split(':');apply(p[0],p.slice(1).join(':'));return}
+  var s=e.target.closest('[data-sort]');
+  if(s){var k=s.dataset.sort;if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=(k==='units'||k==='sales')?-1:1}S.page=0;renderTable()}
+});
+document.addEventListener('keydown',function(e){
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('svg [data-act]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+$('#fCat').addEventListener('change',function(e){S.cat=e.target.value;if(S.prod!=='All'&&S.cat!=='All'&&PCAT[S.prod]!==S.cat)S.prod='All';S.page=0;render()});
+$('#fCity').addEventListener('change',function(e){S.city=e.target.value;S.page=0;render()});
+$('#fProd').addEventListener('change',function(e){S.prod=e.target.value;if(S.prod!=='All')S.cat='All';S.page=0;render()});
+$('#reset').addEventListener('click',function(){S.months=new Set([1,2,3,4,5,6,7]);S.cat=S.city=S.prod='All';S.q='';$('#q').value='';S.page=0;render()});
+$('#q').addEventListener('input',function(e){S.q=e.target.value;S.page=0;renderTable()});
+$('#prev').addEventListener('click',function(){if(S.page>0){S.page--;renderTable()}});
+$('#next').addEventListener('click',function(){S.page++;renderTable()});
+$('#csv').addEventListener('click',csv);
+
+var tip=$('#tip');
+function place(e){var x=e.clientX+14,y=e.clientY+14,w=tip.offsetWidth,h=tip.offsetHeight;
+  if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+document.addEventListener('mouseover',function(e){var t=e.target.closest&&e.target.closest('[data-tip]');if(t){tip.textContent=t.getAttribute('data-tip');tip.classList.add('on');place(e)}});
+document.addEventListener('mousemove',function(e){if(tip.classList.contains('on'))place(e)});
+document.addEventListener('mouseout',function(e){var t=e.target.closest&&e.target.closest('[data-tip]');if(t&&!(e.relatedTarget&&t.contains(e.relatedTarget)))tip.classList.remove('on')});
+
+var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){chartMonthly();chartProducts();chartTrend();chartCity()},150)});
+buildControls();render();
+})();
+</script>
+</body>
+</html>
